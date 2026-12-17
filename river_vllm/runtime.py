@@ -4,18 +4,27 @@ import os
 
 
 DEFAULT_DECODE_GRAPH = "latched"
-DECODE_GRAPHS = (DEFAULT_DECODE_GRAPH, "direct", "ifelse")
+DECODE_GRAPHS = (DEFAULT_DECODE_GRAPH, "direct", "ifelse", "hetero")
 
 
-def build_llm(model, *, tokenizer=None, threshold=0.5, capture_sizes=(1,), decode_graph=DEFAULT_DECODE_GRAPH):
+def build_llm(model, *, tokenizer=None, threshold=0.5, capture_sizes=(1,),
+              decode_graph=DEFAULT_DECODE_GRAPH, async_scheduling=False, compact_bf16=False, stream_policy="off"):
     """Load a local River GPTQ checkpoint and capture its decode shapes."""
     sizes = sorted(set(capture_sizes))
-    if not sizes or sizes[0] < 1 or sizes[-1] > 64:
-        raise ValueError("Capture sizes must be between 1 and 64")
+    limit = 128 if decode_graph in ("hetero", "latched") else 64
+    if not sizes or sizes[0] < 1 or sizes[-1] > limit:
+        raise ValueError(f"Capture sizes must be between 1 and {limit}")
+    large = sizes[-1] > 64
     if not 0 <= threshold <= 1:
         raise ValueError("The exit threshold must be between 0 and 1")
     if decode_graph not in DECODE_GRAPHS:
         raise ValueError(f"decode_graph must be one of {DECODE_GRAPHS}")
+    if compact_bf16 and (decode_graph != "hetero" or not set(sizes) <= {64, 128}):
+        raise ValueError("Compact BF16 requires hetero and capture sizes 64 or 128")
+    if stream_policy not in ("off", "sparse", "adaptive"):
+        raise ValueError("Expected off, sparse or adaptive stream policy")
+    if stream_policy != "off" and (decode_graph != "hetero" or not set(sizes) <= {64, 128}):
+        raise ValueError("Dual streams require hetero and capture sizes 64 or 128")
     os.environ["VLLM_USE_V2_MODEL_RUNNER"] = "1"
     os.environ["VLLM_ENABLE_V1_MULTIPROCESSING"] = "0"
 
@@ -29,9 +38,9 @@ def build_llm(model, *, tokenizer=None, threshold=0.5, capture_sizes=(1,), decod
     llm = LLM(
         model=str(model), tokenizer=str(tokenizer or model), dtype="bfloat16", seed=42,
         max_model_len=2048, max_num_seqs=sizes[-1],
-        max_num_batched_tokens=53248 if sizes[-1] > 32 else 32768,
+        max_num_batched_tokens=106496 if large else (53248 if sizes[-1] > 32 else 32768),
         enforce_eager=False, enable_prefix_caching=False, enable_chunked_prefill=False,
-        async_scheduling=False, gpu_memory_utilization=0.4, kv_cache_memory_bytes=2**31,
+        async_scheduling=async_scheduling, gpu_memory_utilization=0.4, kv_cache_memory_bytes=2**32 if large else 2**31,
         generation_config="vllm", disable_log_stats=False,
         worker_cls="river_vllm.native.NativeGraphRiverWorker",
         attention_config={"backend": "FLASH_ATTN", "flash_attn_version": 2},
@@ -40,6 +49,8 @@ def build_llm(model, *, tokenizer=None, threshold=0.5, capture_sizes=(1,), decod
             "river_options": dict(RIVER_OPTIONS, threshold=threshold),
             "river_native_fixed": False,
             "river_decode_graph": decode_graph,
+            "river_compact_bf16": compact_bf16,
+            "river_stream_policy": stream_policy,
         },
         compilation_config={
             "mode": 0, "cudagraph_mode": "FULL_DECODE_ONLY", "cudagraph_capture_sizes": sizes,

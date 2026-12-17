@@ -84,6 +84,10 @@ class NativeGraphRiverRunner(RiverModelRunner):
                     from .latched import LatchedDecode
 
                     decoder_class = LatchedDecode
+                elif layout == "hetero":
+                    from .row_decode import RowDecode
+
+                    decoder_class = RowDecode
                 else:
                     from .ifelse import IfElseDecode
 

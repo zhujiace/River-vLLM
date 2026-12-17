@@ -1,12 +1,63 @@
 # River-vLLM
 
-River-vLLM 把 River-LLM 的动态精度切换接入 vLLM 0.32 的原生解码 CUDA Graph。当前实现面向 Llama-3.2-1B-Instruct。Prefill 执行完整 BF16 主干。每个 decode 步根据当前批次选择 BF16 前缀的长度，再执行连续的 GPTQ W4 尾部。vLLM 管理分页 KV、输出头和采样。
+River-vLLM 把 River-LLM 的动态精度切换接入 vLLM 0.32 的原生解码 CUDA Graph。当前实现面向 Llama-3.2-1B-Instruct。Prefill 执行完整 BF16 主干。默认路径每个 decode 步根据当前批次选择 BF16 前缀的长度，再执行连续的 GPTQ W4 尾部。vLLM 管理分页 KV、输出头和采样。
 
 ## 默认解码策略
 
 0.50、0.70 和其他阈值共用 `latched` 解码图。每步从 BF16 开始，在第 1–15 层比较相邻残差状态的余弦相似度。每个有效行首次严格超过阈值后保持通过状态。本步所有有效行均通过时，整批从下一层开始执行连续 GPTQ W4 尾部，使用实际 BF16 深度对应的输出 RMSNorm。每个新 decode 步重新判定。
 
 Python 和 CLI 默认选择这条路径。`--threshold` 控制相似度比较。历史实验可显式指定 `--decode-graph direct`（同层同时过线，立即切换）或 `--decode-graph ifelse`（同层同时过线，晚一层切换并重叠判定）。两种历史路径可用于复现此前的测量。 [运行方法](#运行方法) · [性能结果](#性能结果)
+
+### 实验选项 · 批内逐行精度切换
+
+`--decode-graph hetero` 为每个有效 decode token 独立选择 BF16 前缀长度。第 d 层首次严格过线的行从第 d+1 层起使用 GPTQ W4。每个新 token 重置判定。所有 16 层都更新 KV。使用下文的同一 checkpoint 和编译环境，首次运行还会用 NVCC 编译异构投影扩展。
+
+```bash
+python -m river_vllm --model models/river --decode-graph hetero \
+  --threshold 0.50 --capture-sizes 64 --batch-size 64 --max-tokens 32 --async-scheduling
+```
+
+Python 接口传入 `build_llm(model, decode_graph="hetero", threshold=0.50, capture_sizes=(64,), async_scheduling=True)`。默认仍为同步调度。上面的 CLI 重复同一提示，通常会同时切换。测量逐行差异时，给 [measure_exits.py](tools/measure_exits.py) 提供一个 JSON 数组，每条请求一个提示字符串或一组 token ID。工具先预热，再计时，最后独立重放核对输出并统计深度。要求该批一次完成 prefill，且每一步均为满批。
+
+```bash
+python tools/measure_exits.py --model models/river --prompts prompts.json \
+  --decode-graph hetero --threshold 0.70 --tokens 128 --repeats 2 --async-scheduling
+```
+
+逐行实验以 `tpot_ms` 为主要速度指标。每个请求用末个与首个输出 token 的时间差除以生成长度减一，再对请求取平均。`round_tpot_ms` 保留各轮均值。工具同时记录首 token 延迟 `ttft_ms`、各轮整批耗时和吞吐。预热与退出深度审计在计时窗口外进行。
+
+可在上述命令增加 `--stream-policy adaptive`，或在 Python 传入 `stream_policy="adaptive"`。默认值 `off` 保留原逐行 kernel。双流仅用于 `hetero` 的 B64/B128 解码图，需要实际的不同提示触发混合路由。策略按图容量 B 和剩余 BF16 行数 H 选择子批，层号从 1 开始。
+
+| 策略 | 进入双流的混合层 | 其他层 |
+|---|---|---|
+| `sparse` | 第 2 层，1 ≤ B−H ≤ 8 | 原逐行实现 |
+| `adaptive` | 包含 `sparse`，另在第 3 层且 B/2−16 < H ≤ B/2 时启用 | 原逐行实现 |
+
+[双流实现](river_vllm/streams.py)在 GPU 上按当前层分组，分支使用独立的槽位映射访问同一套分页 KV，层末合流。下一步由 vLLM 统一采样和调度。`--async-scheduling` 独立控制 vLLM 的调度重叠。请求跨 token 超前仅做过仿真。双流改变了投影内核及归约顺序，可能影响退出深度和生成内容。RTX 3090 实测中只有 B128、0.50 在独立运行与同引擎复测中均有小幅收益。B64 和 0.70 建议保持 `off`。
+
+在上述命令加上 `--compact-bf16` 可试用 Gate/Up 无损权重压缩，Python 参数为 `compact_bf16=True`。该选项默认关闭，仅支持 `hetero` 和 64、128 的捕获容量。混合层以 64×16 分块保存 BF16，遇到指数超出范围的权重就保留整块原始位。CUDA 在寄存器中还原 BF16，B128 还会让相邻两个 16 行分块共享同一次权重读取。原始 GPTQ W4/G128 权重和门控判定不变。建议使用相同提示和调度配置分别测量开关两种状态，B64 的解码可能变慢。
+
+- [GPU 路由](river_vllm/row_decode.py)只在混合层拆分投影。QKV、O、Gate/Up 和 Down 复用同一行映射。全部过线后停止判定。容量 64 的全 W4 尾部使用专用 QKV 与 O 投影，其余尾部投影使用 Marlin。混合 prefill/decode 和未捕获的步骤由 Eager 路径逐行处理。
+- [CUDA kernel](river_vllm/hetero.cu)在同一网格中交错执行 BF16 与 W4 矩阵乘法，FP32 累加后按原行号写回 BF16。混合层融合 SiLU、门控乘法及 Down 输入打包，Down 直接写入两条分支共享的输出缓冲。第二套权重排列在加载时生成，1B 模型额外常驻约 2.12 GiB，图池另计。
+- 每层只执行一次 Attention。逐行图容量至少 64 时使用[分页 GQA](river_vllm/paged_gqa.py)，每组 4 个查询头共享读取 KV。vLLM 管理 KV 写入和页表，prefill 使用原 FA2。大于 65,536 个位置的 BF16 前向分块执行 MLP。普通无偏置 TP1 推理每块 32,768 个位置，复用输入缓冲。其余情况每块 16,384 个位置。
+- `hetero` 和 `latched` 的容量上限为 128，超过 64 时 KV 预算从 2 GiB 提高到 4 GiB，调度上限为 106,496 token。长提示仍可能触发分批。建议仅捕获所需容量。历史 `direct` 和 `ifelse` 最多支持 64 行。
+- 仅验证了 RTX 3090、TP1、部分 1–128 行形状和本仓库导出的对称 W4/G128 模型。逐行选项要求各深度输出 norm 权重相同，且各层两套 norm 一致。浮点归约顺序可改变阈值附近的选择及后续生成。
+
+#### 2026-12-15 高批量复测
+
+单张 RTX 3090，Llama-3.2-1B-Instruct，每个请求固定生成 128 token。吞吐包含 BF16 prefill。主表全部使用异步调度，每个进程预热后计时两轮。B128、0.70 将三个方法按正反顺序各测一次，合并四轮结果。
+
+**四档异步吞吐的实测均值都高于共同退出和全 BF16。** 0.50 时，B64 达到 3,481 token/s，较共同退出和全 BF16 分别提高 2.97% 和 5.41%。B128 达到 3,636 token/s，分别提高 1.32% 和 1.82%。
+
+0.70 时，B64 和 B128 的平均 BF16 层数分别从 9.52、10.15 降到 3.19、3.18，吞吐较共同退出仅提高 0.77% 和 0.24%。B128 两次独立测量的逐行均值都略快，合并后比全 BF16 快 0.39%。这些差距小于部分轮次的波动，无法据此保证稳定加速。
+
+GSM8K 前 256 题以同阈值 B1 串行为质量参照。0.50 两档的宽松与严格答对数均未下降。0.70 两档宽松少答对 2–3 题，严格少答对 5–6 题，质量等价尚未证实。四组自然生成与上轮逐行版全部逐 token 相同。当前建议优先尝试 0.50。
+
+[分轮实测与质量核验](docs/tuned-batches.json) · [优化前数据](docs/high-batch.json) · [优化前图表](docs/high-batch.png)
+
+![退出深度、吞吐与后续 token 耗时](docs/tuned-batches.png)
+
+[2026-12-14 初版逐行实现的分轮结果](docs/hetero-measurements.json) · [初版对照图](docs/hetero-comparison.png)
 
 ## 与初版 Eager 融合相比
 
@@ -138,7 +189,7 @@ python -m river_vllm --model models/river --threshold 0.70 \
 
 Python 入口为 `river_vllm.runtime.build_llm(model, threshold=0.70, capture_sizes=(32, 64))`。
 
-使用已有 River GPTQ checkpoint 可直接传给 `--model`。B7 可指定 `--capture-sizes 1 2 4 8`，独立 B64 可指定 `--capture-sizes 64 --batch-size 64`。模型权重、2 GiB KV 与条件图显存分别占用空间，捕获容量按实际需要选择。六档 B1–32 的一次形状核验记录了 3.83 GiB 的私有图池。
+使用已有 River GPTQ checkpoint 可直接传给 `--model`。B7 可指定 `--capture-sizes 1 2 4 8`，独立 B64 可指定 `--capture-sizes 64 --batch-size 64`。模型权重、KV 缓存与条件图显存分别占用空间，捕获容量按实际需要选择。六档 B1–32 的一次形状核验记录了 3.83 GiB 的私有图池。
 
 用 `python tools/check_runtime.py --model models/river --threshold 0.50` 和 `--threshold 0.70` 核验默认图的 B1/B7 重放及混合步。`python -m unittest discover -s tests -v` 检查锁存重置、填充行跳过、余弦中间精度、Eager 混合步和嵌套条件节点。原生捕获前会为混合步的 Eager 流初始化 Marlin 工作区。 [运行核验](tools/check_runtime.py) · [捕获回归](tests/test_ifelse.py)
 

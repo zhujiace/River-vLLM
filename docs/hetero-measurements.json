@@ -1,0 +1,455 @@
+{
+  "date": "2026-12-14",
+  "device": "RTX 3090",
+  "torch": "2.13.0+cu129",
+  "vllm": "0.32.0 V2 TP1",
+  "model": "Llama-3.2-1B-Instruct River GPTQ W4/G128",
+  "source_run": "river-vllm-hetero-20261214",
+  "timing": "Output tokens / total LLM.generate seconds, BF16 prefill included, greedy seed 42, no detokenization, ignore EOS. Two 32-token warmups then four batches of 128 tokens per request per load. Three loads for BF16 and paired latched/hetero, one for split and stock-tail ablation.",
+  "graph_method": "CUDA events around alternating same-input graph replays at threshold 0.70.",
+  "quality": "GSM8K 5-shot first 256, B64, natural stop up to 1024, reference latched from 2026-11-27.",
+  "inputs": {
+    "32": "44c7e78846fc483af273f6872d6f0e7e38336fc87c44312d819fb86a4f39a3ba",
+    "64": "04c0bbf28b13b49ab7da71638a15c00823f0afac79246b5c414b39b58aecd6ba"
+  },
+  "graph": {
+    "32": {
+      "all": {
+        "ms": {
+          "split": 5.093726752311226,
+          "hetero": 4.404215929076427
+        },
+        "steps": 508,
+        "saved_pct": 13.53647057965841,
+        "wins": 507,
+        "mixed_layers": 6.915354330708661
+      },
+      "same_depth": {
+        "ms": {
+          "split": 5.075298155920116,
+          "hetero": 4.391090439088223
+        },
+        "steps": 373,
+        "saved_pct": 13.481133439102377,
+        "wins": 373,
+        "mixed_layers": 6.804289544235925
+      }
+    },
+    "64": {
+      "all": {
+        "ms": {
+          "split": 7.675180331928524,
+          "hetero": 6.532728943299121
+        },
+        "steps": 508,
+        "saved_pct": 14.88501037398221,
+        "wins": 507,
+        "mixed_layers": 7.838582677165355
+      },
+      "same_depth": {
+        "ms": {
+          "split": 7.611332497656098,
+          "hetero": 6.495703633890113
+        },
+        "steps": 241,
+        "saved_pct": 14.657471134121936,
+        "wins": 241,
+        "mixed_layers": 7.576763485477178
+      }
+    }
+  },
+  "comparison": {
+    "32-50": {
+      "throughput_change_pct": -0.6776496893550976,
+      "paired_wins": 4,
+      "round_change_pct": [
+        -1.3327010047643695,
+        0.08668904215680673,
+        -0.7831783770268275
+      ],
+      "vs_bf16_pct": 14.23012015590064
+    },
+    "64-50": {
+      "throughput_change_pct": 0.32410099354693855,
+      "paired_wins": 10,
+      "round_change_pct": [
+        0.5582498323495333,
+        0.213707832245702,
+        0.20088933925932473
+      ],
+      "vs_bf16_pct": 3.291686912479763
+    },
+    "32-70": {
+      "throughput_change_pct": -1.7064854155717457,
+      "paired_wins": 1,
+      "round_change_pct": [
+        -1.9639370295244651,
+        -1.6231090947319338,
+        -1.5311389053465518
+      ],
+      "vs_bf16_pct": 4.305310657575667
+    },
+    "64-70": {
+      "throughput_change_pct": -2.0045405375850978,
+      "paired_wins": 0,
+      "round_change_pct": [
+        -1.8022545189316008,
+        -2.6562361870353546,
+        -1.5486123090098447
+      ],
+      "vs_bf16_pct": -0.8639819551970573
+    }
+  },
+  "timing_by_mode": {
+    "bf16": {
+      "32": {
+        "throughput": 1941.0375440370753,
+        "tokens": 49152,
+        "rounds": [
+          1942.2818998245252,
+          1938.0800106567626,
+          1942.7575548821549
+        ],
+        "stable": true,
+        "tpot_ms": 10.371054794023356,
+        "ttft_ms": 784.1020530710617
+      },
+      "64": {
+        "throughput": 2509.6676964759886,
+        "tokens": 98304,
+        "rounds": [
+          2511.1710765428666,
+          2515.4227070967104,
+          2502.4442236966574
+        ],
+        "stable": true,
+        "tpot_ms": 13.210764027071086,
+        "ttft_ms": 1570.2345985919237
+      }
+    },
+    "hetero50": {
+      "32": {
+        "throughput": 2217.249518824694,
+        "tokens": 49152,
+        "rounds": [
+          2206.388551070852,
+          2219.9386016091808,
+          2225.508775944555
+        ],
+        "stable": true,
+        "tpot_ms": 8.295409571137426,
+        "ttft_ms": 786.8109910438458,
+        "matches_standalone": true
+      },
+      "64": {
+        "throughput": 2592.278099587621,
+        "tokens": 98304,
+        "rounds": [
+          2596.36834109475,
+          2588.4511265730357,
+          2592.0269571759986
+        ],
+        "stable": true,
+        "tpot_ms": 12.426495449397507,
+        "ttft_ms": 1569.600443976621,
+        "matches_standalone": true
+      }
+    },
+    "latched50": {
+      "32": {
+        "throughput": 2232.377216094794,
+        "tokens": 49152,
+        "rounds": [
+          2236.1902814197765,
+          2218.0158249356577,
+          2243.076062647475
+        ],
+        "stable": true,
+        "tpot_ms": 8.206532572657652,
+        "ttft_ms": 786.0519085079432,
+        "matches_standalone": true
+      },
+      "64": {
+        "throughput": 2583.9036422109198,
+        "tokens": 98304,
+        "rounds": [
+          2581.9545839584607,
+          2582.9312002964843,
+          2586.830290896856
+        ],
+        "stable": true,
+        "tpot_ms": 12.497648357210823,
+        "ttft_ms": 1570.8963371192415,
+        "matches_standalone": true
+      }
+    },
+    "hetero70": {
+      "32": {
+        "throughput": 2024.6052402880484,
+        "tokens": 49152,
+        "rounds": [
+          2020.28721839492,
+          2017.0130146481274,
+          2036.6242238299592
+        ],
+        "stable": true,
+        "tpot_ms": 9.68776494166826,
+        "ttft_ms": 784.9917604277531
+      },
+      "64": {
+        "throughput": 2487.9846204430264,
+        "tokens": 98304,
+        "rounds": [
+          2490.1525213416676,
+          2472.9378546608323,
+          2501.0249176583957
+        ],
+        "stable": true,
+        "tpot_ms": 13.44162499528437,
+        "ttft_ms": 1571.8021594608824
+      }
+    },
+    "latched70": {
+      "32": {
+        "throughput": 2059.7546530387144,
+        "tokens": 49152,
+        "rounds": [
+          2060.7592320423437,
+          2050.2914821636396,
+          2068.2926573835853
+        ],
+        "stable": true,
+        "tpot_ms": 9.41408039260108,
+        "ttft_ms": 785.1630809406439,
+        "matches_standalone": true
+      },
+      "64": {
+        "throughput": 2538.877448089588,
+        "tokens": 98304,
+        "rounds": [
+          2535.855084190039,
+          2540.417339329832,
+          2540.3653278188162
+        ],
+        "stable": true,
+        "tpot_ms": 12.929899599390922,
+        "ttft_ms": 1571.299731420974,
+        "matches_standalone": true
+      }
+    }
+  },
+  "split_online": {
+    "32": {
+      "hetero70": {
+        "throughput": 2035.5254294779147,
+        "tokens": 16384,
+        "rounds": [
+          2035.5254294779147
+        ],
+        "output_hashes": [
+          "7a0e2617d85b3cc9fb697715b61a80f3864fb6229563a995cf5cb5bd2439c954"
+        ],
+        "stable": true,
+        "tpot_ms": 9.609419116420362,
+        "ttft_ms": 784.0044908225536,
+        "walls": [
+          2.024733975995332,
+          1.9951888122595847,
+          2.0276428097859025,
+          2.001461823936552
+        ]
+      },
+      "split70": {
+        "throughput": 1916.1577139505337,
+        "tokens": 16384,
+        "rounds": [
+          1916.1577139505337
+        ],
+        "output_hashes": [
+          "03033a8cd799f0305ef9ed42ae0953e2fbbb6e5d0c81953971c8da1df82fa967"
+        ],
+        "stable": true,
+        "tpot_ms": 10.578175671178641,
+        "ttft_ms": 785.8581561595201,
+        "walls": [
+          2.1337123829871416,
+          2.132410362828523,
+          2.139403925742954,
+          2.1449177311733365
+        ]
+      },
+      "comparison": {
+        "throughput_change_pct": 6.229535004260223,
+        "paired_wins": 4,
+        "round_change_pct": [
+          6.229535004260223
+        ]
+      },
+      "matches_formal": true
+    },
+    "64": {
+      "hetero70": {
+        "throughput": 2491.1320600631766,
+        "tokens": 32768,
+        "rounds": [
+          2491.1320600631766
+        ],
+        "output_hashes": [
+          "6f429ad7eb958b39534694e11d6eec92c54c94e192f775060a2ff4990100b25f"
+        ],
+        "stable": true,
+        "tpot_ms": 13.413995468629686,
+        "ttft_ms": 1573.6199878156185,
+        "walls": [
+          3.283739378210157,
+          3.2852064734324813,
+          3.3017634418793023,
+          3.283149759285152
+        ]
+      },
+      "split70": {
+        "throughput": 2372.810025127746,
+        "tokens": 32768,
+        "rounds": [
+          2372.810025127746
+        ],
+        "output_hashes": [
+          "c8319b04cff23cf2a123067f248fe143bf666f73bf0e406ad0ea4fafc4ef9811"
+        ],
+        "stable": true,
+        "tpot_ms": 14.705521200314223,
+        "ttft_ms": 1573.1714367866516,
+        "walls": [
+          3.43552010320127,
+          3.4638885958120227,
+          3.4342180411331356,
+          3.4761598221957684
+        ]
+      },
+      "comparison": {
+        "throughput_change_pct": 4.986578515870033,
+        "paired_wins": 4,
+        "round_change_pct": [
+          4.986578515870033
+        ]
+      },
+      "matches_formal": true
+    }
+  },
+  "stock_tail": {
+    "32": {
+      "hetero50": {
+        "throughput": 2224.749802439435,
+        "tokens": 16384,
+        "rounds": [
+          2224.749802439435
+        ],
+        "output_hashes": [
+          "f22e2d10f00eb0e106f5376485f9b18ccdacfa97977676ccce1630029a2a166e"
+        ],
+        "stable": true,
+        "tpot_ms": 8.265857954186894,
+        "ttft_ms": 784.1402720659971,
+        "walls": [
+          1.8484947546385229,
+          1.8554743370041251,
+          1.8409844851121306,
+          1.8194700460880995
+        ]
+      },
+      "latched50": {
+        "throughput": 2240.4843878791407,
+        "tokens": 16384,
+        "rounds": [
+          2240.4843878791407
+        ],
+        "output_hashes": [
+          "4ccf85d8361ec7880b61ce90e4f48f6d6b9fa64aca300cdba363ed2eb18b0aae"
+        ],
+        "stable": true,
+        "tpot_ms": 8.178875065687311,
+        "ttft_ms": 782.7579006552696,
+        "walls": [
+          1.8468694309704006,
+          1.8360947561450303,
+          1.8237599772401154,
+          1.8059802171774209
+        ]
+      },
+      "comparison": {
+        "throughput_change_pct": -0.7022849846590629,
+        "paired_wins": 0,
+        "round_change_pct": [
+          -0.7022849846590629
+        ]
+      },
+      "latched_matches_formal": true
+    },
+    "64": {
+      "hetero50": {
+        "throughput": 2565.0885095985705,
+        "tokens": 32768,
+        "rounds": [
+          2565.0885095985705
+        ],
+        "output_hashes": [
+          "6beec1a1ee5d330151f1d80b9282b63160e6e22ee70058498ef19c8fd0dd432f"
+        ],
+        "stable": true,
+        "tpot_ms": 12.63622488408518,
+        "ttft_ms": 1576.5558006241918,
+        "walls": [
+          3.2080945749767125,
+          3.1847506868653,
+          3.181194629985839,
+          3.2005680319853127
+        ]
+      },
+      "latched50": {
+        "throughput": 2578.508797471488,
+        "tokens": 32768,
+        "rounds": [
+          2578.508797471488
+        ],
+        "output_hashes": [
+          "9f60f79460e496d5400e847083640813973d8525237c4e75ef86dfdc6a5428b9"
+        ],
+        "stable": true,
+        "tpot_ms": 12.478881057234496,
+        "ttft_ms": 1579.1369583457708,
+        "walls": [
+          3.2000237409956753,
+          3.1633346639573574,
+          3.1673753359355032,
+          3.1773865618743002
+        ]
+      },
+      "comparison": {
+        "throughput_change_pct": -0.5204670190025129,
+        "paired_wins": 0,
+        "round_change_pct": [
+          -0.5204670190025129
+        ]
+      },
+      "latched_matches_formal": true
+    }
+  },
+  "gsm8k_correct": {
+    "latched50": {
+      "flexible": 79,
+      "strict": 34
+    },
+    "hetero50": {
+      "flexible": 83,
+      "strict": 34
+    },
+    "latched70": {
+      "flexible": 89,
+      "strict": 45
+    },
+    "hetero70": {
+      "flexible": 76,
+      "strict": 35
+    }
+  }
+}

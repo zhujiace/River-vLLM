@@ -3,11 +3,14 @@
 """Minimal TP1 River adapter: two precisions, one native Attention per layer."""
 import torch
 from torch import nn
+from vllm import envs
 
 from vllm.compilation.decorators import support_torch_compile
 from vllm.forward_context import get_forward_context
 from vllm.model_executor.layers.layernorm import RMSNorm
-from vllm.model_executor.layers.linear import QKVParallelLinear, RowParallelLinear
+from vllm.model_executor.layers.linear import (
+    QKVParallelLinear, RowParallelLinear, UnquantizedLinearMethod,
+)
 from vllm.model_executor.layers.vocab_parallel_embedding import VocabParallelEmbedding
 from vllm.model_executor.models.llama import LlamaDecoderLayer, LlamaMLP, LlamaModel
 from vllm.model_executor.models.utils import (
@@ -21,6 +24,24 @@ from .phases import current_phases
 def snapshot_hidden(hidden_states, residual):
     # The first residual aliases the embedding; native fused norm updates it.
     return hidden_states.clone() if residual is None else hidden_states + residual
+
+
+def _prefill_mlp(mlp, hidden_states):
+    """Run a large TP1 prefill without allocating another full hidden tensor."""
+    down = mlp.down_proj
+    direct = (type(down) is RowParallelLinear and type(down.quant_method) is UnquantizedLinearMethod
+              and down.bias is None and not envs.VLLM_BATCH_INVARIANT
+              and hidden_states.is_contiguous() and torch.is_inference_mode_enabled())
+    for tile in hidden_states.split(32768 if direct else 16384):
+        if direct:
+            gate_up, _ = mlp.gate_up_proj(tile)
+            act = mlp.act_fn(gate_up)
+            # The activation no longer depends on tile's storage. The original
+            # TP1 bias-free Down operation is a single BF16 matrix multiply.
+            torch.mm(act, down.weight.t(), out=tile)
+            del gate_up, act
+        else:
+            tile.copy_(mlp(tile))
 
 
 class RiverDecoderLayer(LlamaDecoderLayer):
@@ -48,6 +69,23 @@ class RiverDecoderLayer(LlamaDecoderLayer):
             prefix=f'{prefix}.quant_mlp')
         self.quant_input_layernorm = RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
         self.quant_post_attention_layernorm = RMSNorm(config.hidden_size, eps=config.rms_norm_eps)
+
+    def forward(self, positions, hidden_states, residual):
+        # Large unchunked prefills can otherwise allocate a >3 GiB Gate/Up
+        # tensor alongside the graph pools and the extra projection layouts.
+        # Only the position-independent MLP is tiled. Attention still sees
+        # the full prompt and writes every position to its original KV slot.
+        if hidden_states.shape[0] <= 65536:
+            return super().forward(positions, hidden_states, residual)
+        if residual is None:
+            residual = hidden_states
+            hidden_states = self.input_layernorm(hidden_states)
+        else:
+            hidden_states, residual = self.input_layernorm(hidden_states, residual)
+        hidden_states = self.self_attn(positions=positions, hidden_states=hidden_states)
+        hidden_states, residual = self.post_attention_layernorm(hidden_states, residual)
+        _prefill_mlp(self.mlp, hidden_states)
+        return hidden_states, residual
 
     def _forward_quant(self, positions, hidden_states, residual):
         if residual is None:

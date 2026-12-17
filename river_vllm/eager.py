@@ -51,6 +51,7 @@ class EagerDispatch:
         self.body = body
         self.original = body.forward
         self.latched = decode_graph == DEFAULT_DECODE_GRAPH
+        self.per_row = decode_graph == "hetero"
 
     def pack(self, ids, positions, starts, ends, prefill):
         body = self.body
@@ -64,7 +65,40 @@ class EagerDispatch:
     def decode(self, positions, hidden):
         return self.forward(positions, hidden)[0]
 
+    def independent(self, positions, hidden, row_sets):
+        """Per-row fallback for mixed prefill and uncaptured decode steps."""
+        body = self.body
+        residual = None
+        depths = positions.new_full((len(hidden),), body.end_layer, dtype=torch.long)
+        decode = torch.ones_like(depths, dtype=torch.bool)
+        if row_sets is not None:
+            decode[row_sets[0]] = False
+        before = normalize_for_cosine(hidden, hidden.new_tensor(1e-8, dtype=torch.float32))
+        for index, layer in enumerate(body.layers, 1):
+            low = depths < index
+            if not low.any().item():
+                hidden, residual = layer(positions, hidden, residual)
+            elif low.all().item():
+                hidden, residual = layer._forward_quant(positions, hidden, residual)
+            else:
+                rows = ((~low).nonzero().flatten(), low.nonzero().flatten())
+                hidden, residual = mixed_layer(layer, positions, hidden, residual, rows)
+            if index == body.end_layer:
+                break
+            if hidden.is_cuda:
+                before, scores = cosine_scores(hidden, residual, before)
+            else:
+                after = normalize_for_cosine(hidden + residual, hidden.new_tensor(1e-8, dtype=torch.float32))
+                scores = (before * after).sum(-1)
+                before = after
+            passed = (scores > body.options["threshold"]) & decode & ~low
+            depths.masked_fill_(passed, index)
+        # Same norm equality requirement as the captured path.
+        return body.norm(hidden, residual)[0], depths
+
     def forward(self, positions, hidden, row_sets=None):
+        if self.per_row:
+            return self.independent(positions, hidden, row_sets)
         body = self.body
         residual = None
         depth = body.end_layer

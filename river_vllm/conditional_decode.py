@@ -20,13 +20,13 @@ def _write_exit_depth(scores, slots, output, threshold, depth,
 
 def write_exit_depth(scores, slots, threshold, depth, output):
     rows = scores.numel()
-    if (scores.ndim != 1 or slots.shape != scores.shape or not 1 <= rows <= 64
+    if (scores.ndim != 1 or slots.shape != scores.shape or not 1 <= rows <= 128
             or scores.dtype != torch.bfloat16 or slots.dtype != torch.long
             or output.shape != () or output.dtype != torch.long
             or scores.device.type != "cuda" or slots.device != scores.device
             or output.device != scores.device or not scores.is_contiguous()
             or not slots.is_contiguous()):
-        raise ValueError("Expected up to 64 contiguous BF16 scores and int64 slots on CUDA")
+        raise ValueError("Expected up to 128 contiguous BF16 scores and int64 slots on CUDA")
     # Match the scalar conversion of PyTorch's BF16 score comparison.
     rounded = torch.tensor(threshold, dtype=torch.bfloat16, device="cpu").item()
     _write_exit_depth[(1,)](scores, slots, output, rounded, depth,

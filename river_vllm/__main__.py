@@ -13,8 +13,13 @@ def main():
     parser.add_argument("--tokenizer", type=Path)
     parser.add_argument("--threshold", type=float, default=0.5)
     parser.add_argument("--decode-graph", choices=DECODE_GRAPHS, default=DEFAULT_DECODE_GRAPH,
-                        help="latched exits (default), or the historical direct and ifelse paths")
+                        help="latched (default), per-row hetero, or historical direct and ifelse")
     parser.add_argument("--capture-sizes", type=int, nargs="+", default=[1])
+    parser.add_argument("--async-scheduling", action="store_true")
+    parser.add_argument("--stream-policy", choices=("off", "sparse", "adaptive"), default="off",
+                        help="Opt-in BF16/W4 layer queues on hetero graphs at 64 or 128 rows")
+    parser.add_argument("--compact-bf16", action="store_true",
+                        help="Experimental lossless Gate/Up packets for hetero capture 64 or 128")
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--max-tokens", type=int, default=32)
     parser.add_argument("--prompt", default="Explain what a key-value cache does in one sentence.")
@@ -25,7 +30,9 @@ def main():
         parser.error("--max-tokens must be positive")
 
     llm = build_llm(args.model, tokenizer=args.tokenizer, threshold=args.threshold,
-                    capture_sizes=args.capture_sizes, decode_graph=args.decode_graph)
+                    capture_sizes=args.capture_sizes, decode_graph=args.decode_graph,
+                    async_scheduling=args.async_scheduling, compact_bf16=args.compact_bf16,
+                    stream_policy=args.stream_policy)
     from vllm import SamplingParams
 
     params = SamplingParams(temperature=0, max_tokens=args.max_tokens)
