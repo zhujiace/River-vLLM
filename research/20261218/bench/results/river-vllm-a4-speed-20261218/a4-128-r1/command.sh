@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-speed-20261218/native_launch.sh a4-128-r1 bench/results/river-vllm-a4-speed-20261218/integrate.py 128 native 3 

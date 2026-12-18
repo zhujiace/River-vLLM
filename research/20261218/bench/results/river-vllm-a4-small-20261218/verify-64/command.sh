@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-small-20261218/lean_launch.sh verify-64 bench/results/river-vllm-a4-small-20261218/lean_live.py 64 

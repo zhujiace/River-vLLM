@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-mix-20261218/native_launch.sh graph-bf-64 bench/results/river-vllm-a4-mix-20261218/ncu.py graph bf16 64 

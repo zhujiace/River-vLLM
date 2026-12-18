@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-nested-20261218/lean_launch.sh vllm-64-online bench/results/river-vllm-a4-nested-20261218/serve.py 64 online 

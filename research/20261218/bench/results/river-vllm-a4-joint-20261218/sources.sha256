@@ -1,0 +1,7 @@
+c1dfaec7ad18c53dce56a633276e211a5a0142b5b646745668867c8f80c9d712  bench/results/river-vllm-a4-joint-20261218/analyze.py
+74bda1b34ac3dea9816b5dc6eff03e4f36f62ae9d79072e8ee7d495214237ebb  bench/results/river-vllm-a4-joint-20261218/check.py
+1b87a06c76c243b023660ccc74a10d93963542b29cd20938806c22a6236cff8e  bench/results/river-vllm-a4-joint-20261218/reader.py
+7d6abd04141780535bf1049ebd0299b11861c780e20d930b944a00d1c1fd4b14  bench/results/river-vllm-a4-joint-20261218/roundtrip.py
+d32d29b617b9c38c48aac0b63a453693008307fea74439e73ec3593272b6bc2b  bench/results/river-vllm-a4-small-20261218/summary.json
+17c02fba40c48659456e52e09778c94c52d5f1af4cae965d647ccda5f22ac9cd  bench/results/river-vllm-a4-small-20261218/lean-64/result.json
+b26e66a688d3c2fd7acecb54e5ffed8510df5e5e3be9cee74be43eb47cfd0ffa  bench/results/river-vllm-a4-small-20261218/small-128/result.json

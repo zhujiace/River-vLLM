@@ -1,0 +1,122 @@
+{
+  "64-2048-3072": {
+    "small": {
+      "lib": "few",
+      "code": 212,
+      "ratio": 0.964644292513179
+    },
+    "other": {
+      "lib": "stripe",
+      "code": 212
+    },
+    "late": {
+      "lib": "late",
+      "code": 122
+    }
+  },
+  "64-2048-2048": {
+    "small": {
+      "lib": "few",
+      "code": 414,
+      "ratio": 0.9369798106715163
+    },
+    "other": {
+      "lib": "stripe",
+      "code": 212
+    },
+    "late": {
+      "lib": "late",
+      "code": 122
+    }
+  },
+  "64-2048-16384": {
+    "small": {
+      "lib": "few",
+      "code": 424,
+      "ratio": 0.9580888965953586
+    },
+    "other": {
+      "lib": "stripe",
+      "code": 212
+    },
+    "late": {
+      "lib": "late",
+      "code": 122
+    }
+  },
+  "64-8192-2048": {
+    "small": {
+      "lib": "few",
+      "code": 414,
+      "ratio": 0.8963832441744892
+    },
+    "other": {
+      "lib": "stripe",
+      "code": 224
+    },
+    "late": {
+      "lib": "stripe",
+      "code": 414
+    }
+  },
+  "128-2048-3072": {
+    "small": {
+      "lib": "few",
+      "code": 424,
+      "ratio": 0.8492555549877246
+    },
+    "other": {
+      "lib": "stripe",
+      "code": 244
+    },
+    "late": {
+      "lib": "stripe",
+      "code": 244
+    }
+  },
+  "128-2048-2048": {
+    "small": {
+      "lib": "few",
+      "code": 244,
+      "ratio": 0.9818470264822691
+    },
+    "other": {
+      "lib": "stripe",
+      "code": 224
+    },
+    "late": {
+      "lib": "stripe",
+      "code": 424
+    }
+  },
+  "128-2048-16384": {
+    "small": {
+      "lib": "few",
+      "code": 424,
+      "ratio": 0.9185831319465351
+    },
+    "other": {
+      "lib": "stripe",
+      "code": 224
+    },
+    "late": {
+      "lib": "late",
+      "code": 144
+    }
+  },
+  "128-8192-2048": {
+    "small": {
+      "lib": "few",
+      "code": 244,
+      "ratio": 0.9781081501554064
+    },
+    "other": {
+      "lib": "stripe",
+      "code": 224
+    },
+    "late": {
+      "lib": "stripe",
+      "code": 424
+    }
+  }
+}

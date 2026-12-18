@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-speed-20261218/native_launch.sh quality01 bench/results/river-vllm-a4-speed-20261218/quality_native.py native 80 64 

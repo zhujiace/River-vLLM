@@ -1,0 +1,8 @@
+test_a4_zero_ranges_outliers_and_group_bounds (__main__.TailTests.test_a4_zero_ranges_outliers_and_group_bounds) ... ok
+test_calibration_nested (__main__.TailTests.test_calibration_nested) ... ok
+test_down_columns_and_gate_up_rows (__main__.TailTests.test_down_columns_and_gate_up_rows) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.217s
+
+OK

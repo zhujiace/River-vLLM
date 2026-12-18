@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-codec-20261218/lean_launch.sh codec-128 bench/results/river-vllm-a4-codec-20261218/bound.py 128 

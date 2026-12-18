@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-speed-20261218/launch.sh hetero-128-r1 bench/results/river-vllm-a4-speed-20261218/speed.py hetero 128 80 3 

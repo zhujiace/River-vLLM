@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>River · 小行数投影和逐请求动态退出</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#13333c;background:#f3f6f5;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#11303a;color:white}main,nav{max-width:1080px;padding:18px 24px;margin:auto}nav,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav b{letter-spacing:.18em}a{color:#00796f}nav a{color:#9ce5d6}h1{font-size:clamp(24px,3.3vw,36px);margin:4px 0}h2{font-size:19px;margin:0 0 14px}p{color:#4a636b;margin:8px 0}button{font:inherit;background:#fff;border:1px solid #b4c8c8;border-radius:9px;padding:7px 16px;cursor:pointer}button[aria-pressed=true]{color:white;background:#13333c}
+section{padding:21px 24px;border:1px solid #dae4e1;background:white;border-radius:14px;margin:16px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0}
+.row{display:grid;grid-template-columns:110px 1fr 96px;gap:8px;align-items:center;margin:12px 0;font-size:14px}
+.track{height:15px;border-radius:4px;background:#eff4f3;overflow:hidden}.track div{height:100%;border-radius:4px}
+.row b{text-align:right}strong{color:#007a6f}footer{margin:16px 0 36px}small{color:#486470}.note{background:#eef9f6;padding:12px;border-radius:9px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:right;padding:8px 0;border-bottom:1px solid #e7efed}th:first-child,td:first-child{text-align:left}
+@media(max-width:740px){.grid{grid-template-columns:1fr}section{padding:16px 12px}main,nav{padding:14px}.row{grid-template-columns:92px 1fr 80px;font-size:13px;gap:5px}td,th{font-size:12px}}
+@media(min-width:741px){.row{grid-template-columns:135px 1fr 102px}}
+@media(max-width:740px){.row{grid-template-columns:86px 1fr 80px;font-size:12px}.grid h2{font-size:17px}}
+</style>
+<header><nav><b>RIVER　/　04</b><a href="../river-vllm-a4-mix-20261218/index.html">上轮混合投影 ↗</a></nav></header>
+<main>
+<p>RTX 3090 · Llama 3.2 1B Instruct · 阈值 0.80</p>
+<div class="line"><h1>逐请求退出能超过全量 BF16 吗？</h1>
+<div><button onclick="render(64)">B64</button> <button onclick="render(128)">B128</button></div></div>
+<p>按每个 token 重新判断。所有动态实现的生成 token 和退出轨迹均与上一轮相同。</p>
+<section><h2>解码 TPOT · 越短越好</h2><div id="times"></div><p class="note" id="lead"></p></section>
+<div class="grid">
+<section><h2>混合层中，少数行有多常见？</h2><div id="hist"></div><small id="info"></small></section>
+<section><h2>混合层投影重放 · 每步毫秒</h2><div id="pairs"></div><small>按真实行索引重放四组投影。仅覆盖混合层，使用合成张量，不含注意力、门控和调度。</small></section></div>
+<section><h2>吞吐与峰值显存</h2>
+<table><thead><tr><th>配置</th><th>解码 tok/s</th><th>峰值 GiB</th><th>对全量 TPOT</th></tr></thead><tbody id="hw"></tbody></table>
+<p id="detail"></p><small>全量为同一 River 引擎，沿用相同的注意力、KV 预算和调度。固定 128 个输出 token，三轮均值。峰值为 PyTorch 分配量。全量对照也加载 River 模型。</small></section>
+<footer><a href="报告.md">报告</a>　<a href="方法.md">方法</a>　<a href="speed.csv">计时表</a>　<a href="summary.json">数据</a>　<a href="HANDOFF.md">交接</a></footer>
+</main>
+<script>
+const data={"timing": {"64": {"old": {"tpot": 7.373970993757835, "rounds": [7.367175470260302, 7.386595800914985, 7.368141710098217], "tps": 8679.177074899922, "depth": 11.24566313976378, "mixed": 13.385826771653543, "pure": 0.44685039370078705, "ttft": 1577.3407003531854, "wall": 2527.1600699052215, "peak": 10.047173976898193, "graph": 0.962890625, "vs_full": 12.161418660284129, "vs_old": 0.0}, "full": {"tpot": 6.574427358209696, "rounds": [6.562819136086646, 6.57584129715353, 6.584621641388911], "tps": 9734.688135245904, "depth": 16, "mixed": 0, "pure": 0, "ttft": 1555.1540621866782, "wall": 2400.862372635553, "peak": 9.936089992523193, "graph": 0.0234375, "vs_full": 0.0, "vs_old": -10.842782487549297}, "switch": {"tpot": 7.255642842916953, "rounds": [7.224229989412028, 7.2576504028365605, 7.28504813650227], "tps": 8820.720835573871, "depth": 11.24566313976378, "mixed": 13.385826771653543, "pure": 0.44685039370078705, "ttft": 1568.6166230589151, "wall": 2502.1486120919385, "peak": 10.047173976898193, "graph": 0.72265625, "vs_full": 10.361594213321123, "vs_old": -1.6046733970210725}, "small": {"tpot": 7.126716778948512, "rounds": [7.102338745676744, 7.142216445672817, 7.135595145495975], "tps": 8980.292326060791, "depth": 11.24566313976378, "mixed": 13.385826771653543, "pure": 0.44685039370078705, "ttft": 1575.6331185499828, "wall": 2494.134633724267, "peak": 11.727685451507568, "graph": 1.0625, "vs_full": 8.400570736387492, "vs_old": -3.3530673638210273}, "lean": {"tpot": 7.092269009169866, "rounds": [7.094056492187376, 7.071420183683943, 7.111330351638277], "tps": 9023.910389926265, "depth": 11.24566313976378, "mixed": 13.385826771653543, "pure": 0.44685039370078705, "ttft": 1573.1705877309043, "wall": 2485.7191757764667, "peak": 10.054131984710693, "graph": 1.29296875, "vs_full": 7.876604649278307, "vs_old": -3.8202209477964266}}, "128": {"old": {"tpot": 11.954617434794821, "rounds": [11.934945103162386, 11.954952669366607, 11.97395453185547], "tps": 10707.159865061536, "depth": 11.260642224409448, "mixed": 13.78740157480315, "pure": 0.20472440944881853, "ttft": 3132.153443992138, "wall": 4672.545762887846, "peak": 11.814048767089844, "graph": 0.90234375, "vs_full": 11.377208242019288, "vs_old": 0.0}, "full": {"tpot": 10.733450428042513, "rounds": [10.7118579023701, 10.757472226762866, 10.73102115499457], "tps": 11925.3357397155, "depth": 16, "mixed": 0, "pure": 0, "ttft": 3131.412404278914, "wall": 4515.081083557258, "peak": 11.695030212402344, "graph": 0.0234375, "vs_full": 0.0, "vs_old": -10.215023721277849}, "switch": {"tpot": 11.903917347264336, "rounds": [11.850764850286518, 11.91141057070198, 11.949576620804512], "tps": 10752.762831423384, "depth": 11.260642224409448, "mixed": 13.78740157480315, "pure": 0.20472440944881853, "ttft": 3140.776806510985, "wall": 4672.525498550385, "peak": 11.814048767089844, "graph": 1.005859375, "vs_full": 10.90485233121148, "vs_old": -0.42410464246993573}, "small": {"tpot": 11.609319921367828, "rounds": [11.577191648960817, 11.62483957119462, 11.625928543948048], "tps": 11025.62431451358, "depth": 11.260642224409448, "mixed": 13.78740157480315, "pure": 0.20472440944881853, "ttft": 3129.743717300395, "wall": 4625.235825000952, "peak": 12.844779968261719, "graph": 1.287109375, "vs_full": 8.160185759436622, "vs_old": -2.8884028728680122}, "lean": {"tpot": 11.658465178082073, "rounds": [11.60197721896913, 11.668430311297337, 11.704988003979752], "tps": 10979.146744001959, "depth": 11.260642224409448, "mixed": 13.78740157480315, "pure": 0.20472440944881853, "ttft": 3144.0672843406596, "wall": 4646.106445851426, "peak": 11.811973571777344, "graph": 1.5234375, "vs_full": 8.61805582688342, "vs_old": -2.4773043414235474}}}, "live": {"live-64": 889, "verify-64": 889, "live-128": 1785, "verify-128": 1785}, "splits": {"check01": 776, "check02": 776}, "pairs": {"64": {"bf": 3.015786997973919, "old": 3.330174021422863, "new": 3.1918760016560555}, "128": {"bf": 4.598991021513939, "old": 5.274519979953766, "new": 4.970831990242004}}, "runs": [["2026-12-18T12:26:32+08:00", "2026-12-18T12:27:40+08:00", "full-64"], ["2026-12-18T12:27:41+08:00", "2026-12-18T12:28:47+08:00", "full-128"], ["2026-12-18T12:28:49+08:00", "2026-12-18T12:29:01+08:00", "tiny01"], ["2026-12-18T12:29:02+08:00", "2026-12-18T12:29:15+08:00", "affine01"], ["2026-12-18T12:30:14+08:00", "2026-12-18T12:31:37+08:00", "switch-64"], ["2026-12-18T12:31:38+08:00", "2026-12-18T12:32:46+08:00", "switch-128"], ["2026-12-18T12:33:16+08:00", "2026-12-18T12:33:38+08:00", "flex02"], ["2026-12-18T12:33:40+08:00", "2026-12-18T12:34:02+08:00", "stripe01"], ["2026-12-18T12:34:48+08:00", "2026-12-18T12:35:09+08:00", "few01"], ["2026-12-18T12:35:27+08:00", "2026-12-18T12:35:39+08:00", "check01"], ["2026-12-18T12:35:40+08:00", "2026-12-18T12:37:02+08:00", "small-128"], ["2026-12-18T12:37:03+08:00", "2026-12-18T12:37:19+08:00", "pairs"], ["2026-12-18T12:37:20+08:00", "2026-12-18T12:37:50+08:00", "live-64"], ["2026-12-18T12:37:51+08:00", "2026-12-18T12:39:00+08:00", "small-64"], ["2026-12-18T12:39:01+08:00", "2026-12-18T12:39:14+08:00", "late01"], ["2026-12-18T12:39:15+08:00", "2026-12-18T12:40:06+08:00", "live-128"], ["2026-12-18T12:40:07+08:00", "2026-12-18T12:40:19+08:00", "check02"], ["2026-12-18T12:40:20+08:00", "2026-12-18T12:41:54+08:00", "lean-64"], ["2026-12-18T12:41:55+08:00", "2026-12-18T12:43:03+08:00", "lean-128"], ["2026-12-18T12:43:04+08:00", "2026-12-18T12:43:34+08:00", "verify-64"], ["2026-12-18T12:43:35+08:00", "2026-12-18T12:44:11+08:00", "verify-128"]], "interference": [], "counts": {"64": {"total": 6800, "upto8": 3822, "upto15": 4608, "late": 1767}, "128": {"total": 3502, "upto8": 692, "upto15": 1974, "late": 772}}},el=id=>document.getElementById(id)
+function chart(id,vals,unit=' ms',prec=3){
+ const colors=['#416880','#bf7536','#55758c','#398982','#006a62']
+ const max=unit==='%'?100:Math.max(...vals.map(x=>x[1]))
+ el(id).innerHTML=vals.map(([label,value],i)=>'<div class="row"><span>'+label+'</span><div class="track"><div style="background:'+colors[i]+';width:'+100*value/max+'%"></div></div><b>'+value.toFixed(prec)+unit+'</b></div>').join('')
+}
+function render(b){
+ document.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',btn.textContent==='B'+b))
+ const t=data.timing[b],p=data.pairs[b],h=data.counts[b],o=t.lean
+ const names={full:'同引擎 BF16',old:'上轮动态',switch:'三路调度',small:'四路专用',lean:'五路统一布局'}
+ chart('times',Object.entries(names).map(([k,s])=>[s,t[k].tpot]))
+ el('lead').innerHTML='统一布局较上轮节省 <strong>'+(-o.vs_old).toFixed(2)+'%</strong>，仍比同引擎全量多 '+(o.tpot-t.full.tpot).toFixed(3)+' ms。平均退出层 '+o.depth.toFixed(2)+'，每步混合 '+o.mixed.toFixed(2)+' 层。'
+ chart('hist',[['W4A4 1–15 行',h.upto15*100/h.total],['BF16 1–15 行',h.late*100/h.total],['其余混合层',(h.total-h.late-h.upto15)*100/h.total]],'%',1)
+ el('info').textContent='共观测 '+h.total+' 次混合层执行，其中 '+(h.upto8*100/h.total).toFixed(1)+'% 的 W4A4 行数不超过 8。'
+ chart('pairs',[['全量 BF16',p.bf],['上轮动态',p.old],['四路专用',p.new]])
+ el('hw').innerHTML=Object.entries(names).map(([k,s])=>'<tr><td>'+s+'</td><td>'+t[k].tps.toFixed(0)+'</td><td>'+t[k].peak.toFixed(2)+'</td><td>'+(k==='full'?'基线':'+'+t[k].vs_full.toFixed(2)+'%')+'</td></tr>').join('')
+ el('detail').textContent='统一布局较四路专用版节约 '+(t.small.peak-o.peak).toFixed(2)+' GiB。各动态方案均未达到同引擎全量的速度。'
+}
+render(128)
+</script></html>

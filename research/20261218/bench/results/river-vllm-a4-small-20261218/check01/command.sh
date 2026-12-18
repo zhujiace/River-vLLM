@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-small-20261218/launch.sh check01 bench/results/river-vllm-a4-small-20261218/compare.py 

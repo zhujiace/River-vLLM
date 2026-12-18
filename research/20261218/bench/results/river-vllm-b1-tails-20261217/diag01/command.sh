@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-b1-tails-20261217/launch.sh diag01 bench/results/river-vllm-b1-tails-20261217/check_a4.py 

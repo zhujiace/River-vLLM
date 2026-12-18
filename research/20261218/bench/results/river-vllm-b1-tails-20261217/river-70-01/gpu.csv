@@ -1,0 +1,2 @@
+name, uuid, driver_version, memory.free [MiB], temperature.gpu, clocks.current.sm [MHz]
+NVIDIA GeForce RTX 3090, GPU-2d458e88-31c3-a58e-193e-92b809f409da, 575.57.08, 17516 MiB, 58, 1950 MHz

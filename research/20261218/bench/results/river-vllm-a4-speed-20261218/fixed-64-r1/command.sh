@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-speed-20261218/native_launch.sh fixed-64-r1 bench/results/river-vllm-a4-speed-20261218/fixed.py 64 

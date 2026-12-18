@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-small-20261218/measure_launch.sh switch-128 bench/results/river-vllm-a4-small-20261218/fused.py 128 3 

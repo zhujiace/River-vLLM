@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-b1-tails-20261217/launch.sh b4096-70-01 /home/zjc/projects/ee/bench/results/river-vllm-b1-tails-20261217/infer.py b4096 70 64 

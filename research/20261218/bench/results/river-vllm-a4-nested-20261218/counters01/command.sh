@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-nested-20261218/lean_launch.sh counters01 bench/results/river-vllm-a4-nested-20261218/ncu.py nested \{\"64\":\[\[\"nested\"\,4414\]\,\[\"remap\"\,4414\]\,\[\"remap\"\,7412\]\]\,\"128\":\[\[\"nested\"\,4414\]\,\[\"remap\"\,4414\]\,\[\"remap\"\,7414\]\]\} 

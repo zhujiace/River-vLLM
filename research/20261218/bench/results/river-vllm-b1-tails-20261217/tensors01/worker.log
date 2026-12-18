@@ -1,0 +1,22 @@
+test_a4_zero_ranges_outliers_and_group_bounds (__main__.TailTests.test_a4_zero_ranges_outliers_and_group_bounds) ... FAIL
+test_calibration_nested (__main__.TailTests.test_calibration_nested) ... ok
+test_down_columns_and_gate_up_rows (__main__.TailTests.test_down_columns_and_gate_up_rows) ... ok
+
+======================================================================
+FAIL: test_a4_zero_ranges_outliers_and_group_bounds (__main__.TailTests.test_a4_zero_ranges_outliers_and_group_bounds)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/zjc/projects/ee/bench/results/river-vllm-b1-tails-20261217/test_tails.py", line 62, in test_a4_zero_ranges_outliers_and_group_bounds
+    torch.testing.assert_close(y,expected,rtol=0,atol=0)
+  File "/home/zjc/projects/ee/vllm-0320/.venv/lib/python3.11/site-packages/torch/testing/_comparison.py", line 1631, in assert_close
+    raise error_metas[0].to_error(msg)
+AssertionError: Tensor-likes are not equal!
+
+Mismatched elements: 1 / 2048 (0.0%)
+Greatest absolute difference: 0.1953125 at index (0, 409)
+Greatest relative difference: 0.5 at index (0, 409)
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.482s
+
+FAILED (failures=1)

@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-small-20261218/lean_launch.sh check02 bench/results/river-vllm-a4-small-20261218/check_lean.py 

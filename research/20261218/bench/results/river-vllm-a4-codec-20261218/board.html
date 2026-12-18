@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>River　混合层权重与解码速度</title>
+<style>
+:root{--ink:#112e38;--muted:#496371;--teal:#00695d;--rust:#aa4222;--paper:#f4f5f1}
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;background:var(--paper);color:var(--ink);padding:26px;font:16px/1.7 system-ui;font-variant-numeric:tabular-nums}
+nav,header,footer,.strip{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}nav{border-bottom:1px solid #bccbc8;padding-bottom:16px;font-size:14px}nav b,small{letter-spacing:1px;font-weight:bold;color:var(--teal)}
+a{color:var(--teal);text-underline-offset:4px}h1{font-size:clamp(27px,4vw,45px);letter-spacing:-1px;line-height:1.25;margin:20px 0 8px}
+h2{font-size:22px;line-height:1.4;margin:6px 0}p{margin:8px 0;color:var(--muted)}
+section,.panel{background:white;border:1px solid #d8e2df;padding:22px;border-radius:16px;margin:18px 0}
+button{border:1px solid #97b4ae;font-weight:bold;border-radius:10px;background:white;margin:0 3px;color:var(--teal);padding:10px 17px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0}
+#score{font-size:34px;line-height:1.3;color:var(--rust);font-weight:700}
+.bar{display:grid;grid-template-columns:104px minmax(30px,1fr) 70px;align-items:center;margin:10px 0;font-size:14px}.bar i{background:#dce4e6;display:block;height:16px;border-radius:3px}.bar i span{display:block;height:100%;border-radius:3px}.bar b{text-align:right}
+hr{border:0;border-bottom:1px solid #dbe4e1;margin:18px 0}ol{padding-left:24px}li{padding:5px}footer{font-size:14px;margin-bottom:16px}
+@media(max-width:730px){body{padding:14px}.grid{grid-template-columns:1fr}section,.panel{padding:15px}.bar{grid-template-columns:94px minmax(22px,1fr) 64px}}
+</style></head><body>
+<nav><b>RIVER　/　2026.12.18</b><span>RTX 3090　 ·　vLLM 0.32　 ·　τ = 0.80</span><a href="#route-b">路线 B 计划 ↓</a></nav>
+<header><div><h1>混合层少读了多少，解码快了多少？</h1><p>BF16 主干　/　逐请求即时切换 W4A4　/　每个 token 重新门控</p></div><div><button data-b="64">B64</button><button data-b="128">B128</button></div></header>
+<section aria-live="polite"><div class="strip"><div><small>VLLM　/　主指标</small><h2 id="headline"></h2></div><div id="score"></div></div><div id="speed"></div><p id="note"></p></section>
+<div class="grid">
+<section><small>路线 A　/　真实退出轨迹重放</small><h2>每个混合层的 Gate/Up 时间</h2><p>单位为微秒，越低越好。只在 W4A4 行数为 1–15 时替换核。</p><div id="replay"></div><hr><p id="summary"></p></section>
+<section><small>路线 A　/　独立性能采样</small><h2>主核 DRAM 读取量</h2><p id="split"></p><div id="memory"></div><hr><p id="counter"></p></section>
+</div>
+<section><small>核验记录</small><h2>解码路径保留逐请求门控</h2><p>每个批次规模各用 256 条请求，每条生成 128 个 token。计时三轮，另做逐步审计。相对原动态路径，生成 ID 和 32,512 个退出深度逐项一致。未重新测独立任务准确率。</p><p>联合编码的例外块从四位码恢复 BF16。进入 vLLM 的独立压缩对照仅压缩 BF16，单独保留 GPTQ。新增常驻布局会占用额外显存。</p></section>
+<section id="route-b"><small>路线 B　/　待验证</small><h2>嵌套权重与残差</h2><p>共享 W4 基座，低精度行直接执行 W4A4，高精度行用补充位或分组残差恢复 BF16 计算所需的数值。允许重新拟合权重，需单独评估质量风险。</p>
+<ol><li>测量分组残差、离群值、尺度与索引的总字节。优先筛选可定长向量解包、无需逐元素查表的格式。</li><li>校准或蒸馏后，在 B1 分别复测全量分支和 0.80 即时退出，记录生成、PPL、任务准确率及退出分布。</li><li>质量达标后再测 Gate/Up 与实际轨迹。对通过的投影验证 CUDA Graph、KV 和调度，最终以同引擎 BF16 的 B64/B128 TPOT 为对照。</li></ol></section>
+<footer><a href="报告.md">实验报告</a><a href="方法.md">复现与边界</a><a href="speed.csv">TPOT 数据</a><a href="summary.json">汇总数据</a><a href="../river-vllm-a4-joint-20261218/报告.md">离线压缩</a><a href="../river-vllm-a4-small-20261218/index.html">上轮看板</a></footer>
+<script>
+const data=__DATA__,get=id=>document.getElementById(id);
+const palette=['#00695d','#43647c','#bf542d','#946325'];
+function chart(id,rows,digits){
+ const max=Math.max(...rows.map(r=>r[1]));
+ get(id).innerHTML=rows.map(([name,v],i)=>'<div class="bar"><span>'+name+'</span><i><span style="width:'+100*v/max+'%;background:'+palette[i]+'"></span></i><b>'+v.toFixed(digits)+'</b></div>').join('')
+}
+function show(b){
+ document.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.b==b)))
+ const s=data.speed[b],r=data.replay[b],e=s.codec,t=r.us,pc=(x,y)=>((x/y-1)*100).toFixed(2)+'%';
+ get('headline').textContent='B'+b+'　独立压缩对照的 TPOT 仍高于同引擎 BF16';
+ get('score').textContent='+'+pc(e.tpot,s.full.tpot);
+ chart('speed',[['全量 BF16',s.full.tpot],['原动态五路',s.lean.tpot],['独立压缩',e.tpot]],3)
+ get('note').textContent='单位为 ms/token。独立压缩为 '+Math.round(e.tps).toLocaleString()+' decode token/s，平均退出深度 '+e.depth.toFixed(3)+'，峰值显存 '+e.peak.toFixed(2)+' GiB。原动态五路取同日上轮结果。';
+ chart('replay',[['全量 BF16',t.bf],['原动态',t.old],['联合编码',t.joint],['独立压缩',t.compact]],2)
+ get('summary').textContent=r.steps+' 步，共 '+r.mixed+' 个混合层，其中 '+r.few+' 个走专用核。相对原动态，联合编码耗时变化 '+pc(t.joint,t.old)+'，独立压缩变化 '+pc(t.compact,t.old)+'。'
+ const m=Object.fromEntries(data.telemetry.filter(x=>x.b==b).map(x=>[x.method,x]));
+ get('split').textContent='单位为 MiB。第 7 层，BF16 / W4A4 为 '+(b==64?'58 / 6':'116 / 12')+' 行。';
+ chart('memory',[['全量 BF16',m.bf.dram_mib],['原动态',m.old.dram_mib],['直接差值',m['1414'].dram_mib],['定址分块',m['5414'].dram_mib]],2)
+ get('counter').textContent='定址分块的 warp 指令数为原核的 '+(m['5414'].inst_m/m.old.inst_m).toFixed(2)+' 倍。此处为中间版本的单次采样，不用于 TPOT 计时。'
+}
+document.querySelectorAll('button').forEach(x=>x.onclick=()=>show(+x.dataset.b));show(64)
+</script></body></html>

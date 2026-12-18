@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-nested-20261218/lean_launch.sh trace01 bench/results/river-vllm-a4-nested-20261218/replay.py \{\"64\":\{\"lib\":\"remap\"\,\"code\":4414\}\,\"128\":\{\"lib\":\"remap\"\,\"code\":4414\}\} 

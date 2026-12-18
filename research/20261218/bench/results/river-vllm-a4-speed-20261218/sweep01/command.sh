@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-speed-20261218/launch.sh sweep01 bench/results/river-vllm-a4-speed-20261218/sweep.py a4 

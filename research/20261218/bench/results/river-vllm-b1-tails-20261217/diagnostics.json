@@ -1,0 +1,97 @@
+{
+  "bf16-100": {
+    "flexible": 21,
+    "numeric": 21,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 23
+  },
+  "river-70": {
+    "flexible": 20,
+    "numeric": 20,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 28
+  },
+  "river-50": {
+    "flexible": 20,
+    "numeric": 20,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 25
+  },
+  "a128-70": {
+    "flexible": 12,
+    "numeric": 12,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 20
+  },
+  "a32-70": {
+    "flexible": 12,
+    "numeric": 13,
+    "extra": [
+      59
+    ],
+    "lost": [],
+    "strict_extractable": 27
+  },
+  "a32-50": {
+    "flexible": 12,
+    "numeric": 12,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 25
+  },
+  "b4096-70": {
+    "flexible": 6,
+    "numeric": 6,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 48
+  },
+  "b6144-70": {
+    "flexible": 15,
+    "numeric": 15,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 33
+  },
+  "b7168-70": {
+    "flexible": 15,
+    "numeric": 15,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 25
+  },
+  "b6144-50": {
+    "flexible": 18,
+    "numeric": 18,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 36
+  },
+  "river-80": {
+    "flexible": 24,
+    "numeric": 24,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 30
+  },
+  "a32-80": {
+    "flexible": 24,
+    "numeric": 25,
+    "extra": [
+      25
+    ],
+    "lost": [],
+    "strict_extractable": 31
+  },
+  "b6144-80": {
+    "flexible": 18,
+    "numeric": 18,
+    "extra": [],
+    "lost": [],
+    "strict_extractable": 28
+  }
+}

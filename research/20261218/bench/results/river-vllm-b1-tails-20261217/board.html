@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>River · B1 退出后生成质量</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112f39;--muted:#536b73;--line:#dbe3e4;--brand:#087e78;--b:#a24a28;--paper:#f3f6f5;--accent:#315869}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,"Noto Sans CJK SC",sans-serif;font-size:14px;line-height:1.65;font-variant-numeric:tabular-nums}
+main,header>div{width:min(1180px,93%);margin:auto}
+header{background:#102e37;color:white}
+header>div,.across,.title,.seg,.counts,.rowtop,.nav,.base,.qnav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header>div{height:58px;gap:14px}
+.logo{font:700 19px Arial;letter-spacing:3px}
+header small{border-left:1px solid #67838b;padding-left:16px;color:#c4d7db;font-size:13px}
+header time{margin-left:auto;color:#bbd3d7;font:12px monospace}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.8px;font-weight:700}
+h2{font-size:20px;letter-spacing:-.3px}
+h3{font-size:16px}
+.across,.title,.rowtop,.nav,.qnav{justify-content:space-between}
+.intro{padding:30px 0 22px}
+.intro p,footer,p.small,summary{color:var(--muted)}
+.kicker{color:var(--brand);letter-spacing:2px;font:600 12px monospace;margin-bottom:5px}
+.progress{height:6px;border-radius:6px;overflow:hidden;background:#dde6e4;margin-top:6px}
+.progress i{display:block;height:100%;background:var(--brand)}
+.phase{min-width:264px;max-width:100%}
+.phase b{font:600 18px monospace}
+.phase span{color:var(--muted);font-size:12px;float:right}
+.panel,.route,details{background:white;border:1px solid var(--line);border-radius:14px}
+.panel{padding:20px 24px}
+.nav{padding:0 0 12px}
+.seg{gap:1px;padding:3px;background:#e4ebea;border-radius:8px}
+button,select{font:inherit;cursor:pointer;border:1px solid var(--line);background:white;color:var(--ink);border-radius:7px;padding:6px 12px}
+button:hover,select:hover{border-color:var(--accent)}
+.seg button{background:none;border:none;padding:5px 14px;color:var(--muted);font-size:13px}
+.seg button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 4px #112f3918}
+.base{border-block:1px solid var(--line);padding:13px 0;gap:0}
+.base>div{flex:1;padding:1px 22px;border-left:1px solid var(--line)}
+.base>div:first-child{padding-left:0;border-left:0}
+.base strong{display:block;font-size:22px;line-height:1.5}
+.base small,.row small,.small,.legend,footer,details{color:var(--muted);font-size:12px}
+.legend{margin:13px 0;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.marker{display:inline-block;width:3px;height:13px;vertical-align:-2px;background:var(--ink);margin-right:5px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.route{padding:18px 22px 8px;--accent:var(--brand);--soft:#def3ee;border-top:4px solid var(--accent)}
+.route.b{--accent:var(--b);--soft:#fcebe1}
+.tag{padding:3px 9px;border-radius:6px;font-size:12px;font-weight:700;background:var(--soft);color:var(--accent)}
+.route .small{margin:6px 0 12px;min-height:40px}
+.row{padding:13px 0 15px;border-top:1px solid var(--line)}
+.rowtop{gap:6px}
+.rowtop b{font-size:14px}
+.rowtop strong{font-size:18px;color:var(--accent)}
+.bar{height:10px;border-radius:3px;background:#edf1f2;position:relative;margin:11px 0 9px}
+.bar div{height:100%;background:var(--accent);border-radius:3px}
+.bar i{position:absolute;top:-3px;height:16px;width:3px;background:var(--ink);box-shadow:0 0 0 1px white}
+.facts{display:flex;gap:6px 15px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.facts b{font-weight:600;color:var(--ink)}
+.note{background:#e6eeed;border-radius:8px;padding:10px 16px;font-size:13px;margin:14px 0 20px}
+#examples{margin:18px 0}
+.qnav{margin:14px 0;gap:8px}
+.qnav>div{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+blockquote{margin:12px 0;background:#f3f6f7;padding:16px 20px;border-radius:10px}
+blockquote p{font:16px/1.5 Georgia,serif;margin-bottom:8px}
+.answer{border:1px solid var(--line);padding:16px;border-radius:10px;min-width:0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 system-ui;max-height:280px;overflow:auto;margin-bottom:0}
+.good{color:var(--brand)}.bad{color:#9e4024}
+details{padding:14px 20px;margin-top:12px}
+summary{cursor:pointer;font-size:14px;font-weight:bold}
+details li{margin:6px 0}
+table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:13px}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}
+footer{padding:20px 0 32px}
+@media(max-width:760px){
+.grid{grid-template-columns:1fr}.panel,.route{padding:15px}.intro{padding:18px 0}
+header time{display:none}.base>div{padding:0 6px}.base strong{font-size:17px}.base b{font-size:11px}
+.base small{font-size:10px}.phase{width:100%}.seg button{padding:5px 8px}
+.route .small{min-height:0}.qnav select{max-width:100%}.qnav>div{max-width:100%}.legend{gap:8px}}
+</style>
+<header><div><svg width="38" height="30" viewBox="0 0 40 30" fill="none" stroke="#68ddc6" stroke-width="3.3" stroke-linecap="round"><path d="M3 9C15 9 14 2 24 2H37M3 17C21 17 17 10 29 10H37M3 25C23 25 21 18 32 18H37"/></svg><span class="logo">RIVER</span><small>vLLM ／ 研究看板</small><time id="stamp"></time></div></header>
+<main>
+<div class="across intro"><div><div class="kicker">01 &nbsp; / &nbsp; B1 QUALITY</div><h1>提前退出后的生成质量</h1>
+<p>Llama 3.2 1B Instruct · GSM8K 前 64 题 · 5-shot · 贪心自然停止</p></div>
+<div class="phase"><span id="done"></span><b id="count"></b><div class="progress"><i id="fill"></i></div></div></div>
+<div class="nav"><div class="seg" id="tau"></div><div class="seg" id="metric"></div></div>
+<section class="panel"><div id="base" class="base"></div>
+<div class="legend"><span><i class="marker"></i>同阈值原 River</span><span>色条为答对比例，满格 100%</span><span>平均退出层按 decode token 加权</span></div>
+<div class="grid">
+<article class="route"><div class="title"><h2>路线 A · W4A4</h2><span class="tag">数值模拟</span></div>
+<p class="small">退出后的四组线性投影使用 GPTQ W4。激活按组动态量化为 4 位，反量化后交给 Marlin。</p><div id="a"></div><div class="row" id="a-note"></div></article>
+<article class="route b"><div class="title"><h2>路线 B · 嵌套 FFN</h2><span class="tag">结构剪枝</span></div>
+<p class="small">退出后沿用 BF16 注意力，按训练集校准排名同步裁剪 Gate、Up 和 Down。完整宽度为 8192。</p><div id="b"></div></article>
+</div></section>
+<div class="note" id="note"></div>
+<section class="panel"><h2>配对结果与生成行为</h2><p class="small">变化相对同阈值原 River，单位为百分点。赢 / 输按同一道题谁单独答对计算。</p>
+<div style="overflow:auto"><table><thead><tr><th>配置</th><th>答对</th><th>变化</th><th>配对 95% 区间</th><th>赢 / 输</th><th>平均层</th><th>平均长度</th><th>可抽取</th><th>截断</th><th>高重复</th></tr></thead><tbody id="table"></tbody></table></div></section>
+<section class="panel" style="margin-top:18px"><h2>延后切换，质量如何变化？</h2>
+<p class="small">仅比较三个阈值都有的配置。每格显示答对题数和平均轻量层数，轻量层数为 16 减去平均退出层。</p>
+<div style="overflow:auto"><table><thead><tr><th>配置</th><th>阈值 0.50</th><th>阈值 0.70</th><th>阈值 0.80</th></tr></thead><tbody id="trend"></tbody></table></div></section>
+<!--FOLLOW_UP-->
+<section class="panel" id="examples"><h2>逐题对照</h2>
+<p class="small">点击案例查看 0.70 下的 A G32 与原 River，也可以切换候选，查看同一道题的其他输出。</p>
+<div class="counts" style="margin-top:10px"><button id="example23">第 23 题 · 忽略否定条件</button><button id="example59">第 59 题 · 金额格式</button></div><div class="qnav"><div><select id="candidate" aria-label="候选"></select><select id="filter" aria-label="样本范围"><option value="all">全部题目</option><option value="loss">仅原 River 答对</option><option value="win">仅候选答对</option><option value="repeat">候选重复或截断</option></select></div><div><button id="prev">上一题</button><span id="pos"></span><button id="next">下一题</button></div></div><div id="samples"></div></section>
+<details><summary>实验设计与判读</summary>
+<ul><li>BF16 主干与 prefill 保持原样。每个新 token 从第一层重新判断，超过阈值后下一层切换，始终执行 16 层。记录实际解码图选择的 BF16 前缀深度，16 表示没有切换。</li>
+<li>当阈值为 0.50 或 0.80 时仅测试更细分组的 W4A4 和保留 75% 宽度的 FFN。路线 A 的激活使用逐 token 非对称分组量化，G 表示每组通道数。权重始终为 GPTQ G128。没有测量原生 INT4 矩阵乘法。路线 B 在 200 条独立训练样本上，以通道激活与 Down 列的范数乘积排序。两条路线使用原 KV 和输出头。</li>
+<li>宽松评分抽取末尾数字，严格评分要求 #### 格式。可抽取指输出匹配当前评分的答案提取规则，截断指达到 1024 token 上限，高重复指重复的四元 token 片段占比至少 50%。这些是退化信号，不能代替语义判断。</li>
+<li>以题为单位对正确性差值做配对 bootstrap，取 2.5% 和 97.5% 分位数。GSM8K 测试前缀已在早期探索中使用，小样本、高方差，未设定等效界限。只显示完整配置的得分。</li></ul></details>
+<footer>River-vLLM · 5be3116 &nbsp; / &nbsp; RTX 3090 · vLLM 0.32.0 · B1 &nbsp; / &nbsp; 离线快照，刷新本地文件可读取新结果</footer>
+</main>
+<script>
+const data=__PAYLOAD__;
+const $=id=>document.getElementById(id), cases=data.cases, byKey=Object.fromEntries(cases.map(c=>[c.key,c]))
+let tau=70, metric="flexible", index=0, ref
+const n=c=>metric==="strict"?c.strict:c.flex
+const pct=c=>(100*n(c)/c.total).toFixed(1)+"%"
+const complete=c=>c&&c.state==="complete"
+const title=c=>({bf16:"全量 BF16",river:"River W4A16",a32:"W4A4 · G32",a128:"W4A4 · G128",b4096:"FFN 4096 · 保留 50%",b6144:"FFN 6144 · 保留 75%",b7168:"FFN 7168 · 保留 87.5%"})[c.name]
+const signed=v=>(v>0?"+":"")+v.toFixed(1)
+const text=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const done=cases.filter(complete).length,total=cases.reduce((s,c)=>s+c.total,0),num=cases.reduce((s,c)=>s+c.done,0)
+$("count").textContent=num+" / "+total+" 题次"
+$("fill").style.width=num/total*100+"%"
+$("done").textContent=done+" / "+cases.length+" 组完成"
+$("stamp").textContent="更新于 "+data.updated.slice(0,19).replace("T"," ")
+function switches(id,choices,value,update){
+    $(id).replaceChildren(...choices.map(([v,label])=>{
+        let button=document.createElement('button')
+        button.textContent=label
+        button.setAttribute("aria-pressed",v===value)
+        button.className=v===value?"on":""
+        button.onclick=()=>{update(v);index=0;render()}
+        return button
+    }))
+}
+function row(c){
+    const ok=complete(c), progress=c.done+"/"+c.total+" · "+({queued:"待运行",running:"已落盘",failed:"需检查"})[c.state]
+    return `<div class="row"><div class="rowtop"><b>${title(c)}</b><strong>${ok?pct(c):progress}</strong></div>
+    <div class="bar"><div style="width:${ok?pct(c):'0'}"></div>${complete(ref)?'<i style="left:'+pct(ref)+'"></i>':''}</div>
+    <div class="facts">${ok?`<span>答对 <b>${n(c)}/${c.total}</b></span><span>平均层 <b>${c.depth.toFixed(2)}</b></span><span>截断 <b>${c.capped}</b></span><span>高重复 <b>${c.repeat}</b></span>`:'完成整组校验后显示得分'}</div></div>`
+}
+function render(){
+    switches("tau",[[50,"阈值 0.50"],[70,"阈值 0.70"],[80,"阈值 0.80"]],tau,v=>tau=v)
+    switches("metric",[["flexible","宽松评分"],["strict","严格评分"]],metric,v=>metric=v)
+    ref=byKey['river-'+tau]
+    const base=byKey["bf16-100"], subset=cases.filter(c=>c.tau===tau&&c.name!=="river")
+    $("base").innerHTML=[base,ref].map(c=>`<div><b>${title(c)}</b><strong>${complete(c)?pct(c):"—"}</strong><small>${complete(c)?n(c)+" / "+c.total+" 题 · "+c.depth.toFixed(2)+" 层":"等待整组评分"}</small></div>`).join("")+`<div><b>原 River 轻量尾段</b><strong>${complete(ref)?(16-ref.depth).toFixed(2)+" 层":"—"}</strong><small>每步平均值</small></div>`
+    for(let mode of ['a','b']) $(mode).innerHTML=subset.filter(c=>c.name.startsWith(mode)).map(row).join('')
+    const short=byKey['a32-'+tau],long=byKey['a128-'+tau]
+    $("a-note").hidden=tau!==70
+    $("a-note").innerHTML='<b>激活分组的影响</b><p class="small">'+(complete(short)&&complete(long)?'每组从 128 缩至 32 个通道，答对数从 '+n(long)+' 变为 '+n(short)+'，截断从 '+long.capped+' 变为 '+short.capped+'。两组权重和退出阈值一致。':'待两组实验完成后比较答对数与长度截断。')+'</p>'
+    $("table").innerHTML=[base,ref,...subset].filter(complete).map(c=>{
+        let p=c.paired?.[ref.key]?.[metric]
+        return `<tr><td>${title(c)}</td><td>${n(c)} / ${c.total}</td><td>${p?signed(p.delta_pp):'—'}</td><td>${p?p.cluster_bootstrap_95_pp.map(signed).join(' ~ '):'—'}</td><td>${p?p.candidate_only+' / '+p.reference_only:'—'}</td><td>${c.depth.toFixed(2)}</td><td>${c.length.toFixed(1)}</td><td>${c.marks[metric+'_predictions'].filter(x=>x!=='[invalid]').length} / ${c.total}</td><td>${c.capped}</td><td>${c.repeat}</td></tr>`
+    }).join("")
+    $("note").textContent="本轮只筛查 B1 质量。"+(tau===50?"0.50 仅覆盖 G32 和 FFN 6144。":tau===80?"0.80 是追加实验，检验延后切换对生成质量的影响。":"0.70 的 FFN 7168 为看到前两档结果后追加的探索组。")+"64 题中每题约占 1.56 个百分点，得分接近仍需扩大样本验证。"
+    $("trend").innerHTML=['river','a32','b6144'].map(name=>{
+        const line=[50,70,80].map(t=>byKey[name+'-'+t])
+        return '<tr><td>'+title(line[0])+'</td>'+line.map(c=>'<td>'+(complete(c)?n(c)+' 题 · '+(16-c.depth).toFixed(2)+' 层':'—')+'</td>').join('')+'</tr>'
+    }).join('')
+    let prev=$("candidate").value
+    $("candidate").replaceChildren(...[...subset,base].filter(complete).map(c=>new Option(title(c),c.key)))
+    if([...$("candidate").options].some(a=>a.value===prev)) $("candidate").value=prev
+    sample()
+}
+function sample(){
+    let c=byKey[$("candidate").value], f=$("filter").value
+    let ids=complete(ref)&&c?data.questions.map((_,i)=>i).filter(i=>{
+        let left=ref.marks[metric][i],right=c.marks[metric][i],s=c.examples[i]
+        return f==="all"||(f==="loss"&&left&&!right)||(f==="win"&&right&&!left)||(f==="repeat"&&(s.length===1024||s.rep>=.5))
+    }):[]
+    $("prev").disabled=$("next").disabled=ids.length<2
+    if(!ids.length){
+        $("pos").textContent="0 / 0"
+        $("samples").textContent=complete(ref)&&c?"没有符合条件的样本。":"等待同阈值原 River 和候选完成。"
+        return
+    }
+    index=(index+ids.length)%ids.length
+    $("pos").textContent=(index+1)+" / "+ids.length
+    let i=ids[index],q=data.questions[i]
+    $("samples").innerHTML=`<blockquote><p>${text(q.question)}</p>第 ${i+1} 题 · 参考答案 <b>${text(q.answer)}</b></blockquote><div class="grid">${[ref,c].map(r=>{
+        let ok=r.marks[metric][i],e=r.examples[i]
+        return `<div class="answer"><div class="title"><b>${title(r)}</b><b class="${ok?'good':'bad'}">${ok?'答对':'未答对'}</b></div><p class="small">抽取值 ${text(r.marks[metric+'_predictions'][i])} · ${e.length} tokens · 重复率 ${(100*e.rep).toFixed(1)}%</p><pre>${text(e.text)}</pre></div>`
+    }).join("")}</div>`
+}
+$("candidate").onchange=()=>{if($("filter").value!=="all")index=0;sample()}
+$("filter").onchange=()=>{index=0;sample()}
+for(const id of [23,59])$("example"+id).onclick=()=>{
+    tau=70;metric="flexible";$("filter").value="all";index=id-1;render()
+    $("candidate").value="a32-70";sample()
+    $("examples").scrollIntoView({block:"start"})
+}
+$("next").onclick=()=>{index++;sample()}
+$("prev").onclick=()=>{index--;sample()}
+render()
+</script>
+</html>

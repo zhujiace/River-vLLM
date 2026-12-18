@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-speed-20261218/launch.sh bf16-1-r1 bench/results/river-vllm-a4-speed-20261218/speed.py bf16 1 80 3 

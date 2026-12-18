@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-speed-20261218/native_launch.sh check-delay-128 bench/results/river-vllm-a4-speed-20261218/batch_quality.py delay 128 

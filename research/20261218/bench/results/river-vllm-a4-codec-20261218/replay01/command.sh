@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-codec-20261218/lean_launch.sh replay01 bench/results/river-vllm-a4-codec-20261218/trajectory.py \{\"64\":\{\"joint\":6414\,\"compact\":7414\}\,\"128\":\{\"joint\":6424\,\"compact\":7424\}\} 

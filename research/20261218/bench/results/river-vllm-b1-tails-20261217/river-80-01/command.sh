@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-b1-tails-20261217/launch.sh river-80-01 /home/zjc/projects/ee/bench/results/river-vllm-b1-tails-20261217/infer.py river 80 64 

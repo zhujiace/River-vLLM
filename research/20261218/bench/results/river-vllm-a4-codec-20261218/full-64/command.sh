@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-codec-20261218/lean_launch.sh full-64 bench/results/river-vllm-a4-codec-20261218/full.py 64 

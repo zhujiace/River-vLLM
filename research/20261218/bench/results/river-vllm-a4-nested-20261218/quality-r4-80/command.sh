@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-nested-20261218/lean_launch.sh quality-r4-80 bench/results/river-vllm-a4-nested-20261218/quality_native.py r4 80 64 

@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-small-20261218/measure_launch.sh affine01 bench/results/river-vllm-a4-small-20261218/trial.py affine 

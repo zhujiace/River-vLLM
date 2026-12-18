@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-nested-20261218/lean_launch.sh gate01 bench/results/river-vllm-a4-nested-20261218/bench.py 

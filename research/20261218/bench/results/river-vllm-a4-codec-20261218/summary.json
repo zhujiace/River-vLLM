@@ -1,0 +1,501 @@
+{
+  "telemetry": [
+    {
+      "b": 64,
+      "h": 58,
+      "method": "bf",
+      "dram__bytes_read": 67328384.0,
+      "kernel": "ampere_bf16_s16816gemm_bf16_256x64_ldg8_f2f_tn",
+      "dram__throughput": 62.22,
+      "gpu__time_duration": 122272.0,
+      "lts__t_sectors_op_read": 2626231.0,
+      "lts__throughput": 28.08,
+      "sm__cycles_active": 77.16,
+      "sm__pipe_tensor_cycles_active": 24.14,
+      "sm__throughput": 24.14,
+      "sm__warps_active": 6.34,
+      "smsp__inst_executed": 2211072.0,
+      "dram_mib": 64.2093505859375,
+      "l2_mib": 80.14620971679688,
+      "inst_m": 2.211072
+    },
+    {
+      "b": 64,
+      "h": 58,
+      "method": "old",
+      "dram__bytes_read": 85018368.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)2, (int)64>(const uint4 *, con",
+      "dram__throughput": 83.27,
+      "gpu__time_duration": 115040.0,
+      "lts__t_sectors_op_read": 4173608.0,
+      "lts__throughput": 41.08,
+      "sm__cycles_active": 93.4,
+      "sm__pipe_tensor_cycles_active": 24.53,
+      "sm__throughput": 24.53,
+      "sm__warps_active": 26.13,
+      "smsp__inst_executed": 4150784.0,
+      "dram_mib": 81.079833984375,
+      "l2_mib": 127.368408203125,
+      "inst_m": 4.150784
+    },
+    {
+      "b": 64,
+      "h": 58,
+      "method": "414",
+      "dram__bytes_read": 85530880.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)0>(const uint4 *, cons",
+      "dram__throughput": 76.34,
+      "gpu__time_duration": 128256.0,
+      "lts__t_sectors_op_read": 4693468.0,
+      "lts__throughput": 41.7,
+      "sm__cycles_active": 85.25,
+      "sm__pipe_tensor_cycles_active": 21.06,
+      "sm__throughput": 21.06,
+      "sm__warps_active": 30.14,
+      "smsp__inst_executed": 6341888.0,
+      "dram_mib": 81.568603515625,
+      "l2_mib": 143.2332763671875,
+      "inst_m": 6.341888
+    },
+    {
+      "b": 64,
+      "h": 58,
+      "method": "1414",
+      "dram__bytes_read": 79231232.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)1>(const uint4 *, cons",
+      "dram__throughput": 59.47,
+      "gpu__time_duration": 153664.0,
+      "lts__t_sectors_op_read": 5830742.0,
+      "lts__throughput": 43.63,
+      "sm__cycles_active": 89.13,
+      "sm__pipe_tensor_cycles_active": 18.45,
+      "sm__throughput": 26.17,
+      "sm__warps_active": 19.3,
+      "smsp__inst_executed": 23426048.0,
+      "dram_mib": 75.560791015625,
+      "l2_mib": 177.94012451171875,
+      "inst_m": 23.426048
+    },
+    {
+      "b": 64,
+      "h": 58,
+      "method": "2414",
+      "dram__bytes_read": 78938496.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)2>(const uint4 *, cons",
+      "dram__throughput": 65.07,
+      "gpu__time_duration": 139488.0,
+      "lts__t_sectors_op_read": 5880159.0,
+      "lts__throughput": 48.07,
+      "sm__cycles_active": 88.6,
+      "sm__pipe_tensor_cycles_active": 19.75,
+      "sm__throughput": 26.04,
+      "sm__warps_active": 19.04,
+      "smsp__inst_executed": 17462272.0,
+      "dram_mib": 75.2816162109375,
+      "l2_mib": 179.44821166992188,
+      "inst_m": 17.462272
+    },
+    {
+      "b": 64,
+      "h": 58,
+      "method": "3414",
+      "dram__bytes_read": 71502208.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)3>(const uint4 *, cons",
+      "dram__throughput": 65.77,
+      "gpu__time_duration": 124992.0,
+      "lts__t_sectors_op_read": 4428253.0,
+      "lts__throughput": 40.29,
+      "sm__cycles_active": 98.36,
+      "sm__pipe_tensor_cycles_active": 22.61,
+      "sm__throughput": 22.61,
+      "sm__warps_active": 28.13,
+      "smsp__inst_executed": 10415605.0,
+      "dram_mib": 68.1898193359375,
+      "l2_mib": 135.13955688476562,
+      "inst_m": 10.415605
+    },
+    {
+      "b": 64,
+      "h": 58,
+      "method": "4414",
+      "dram__bytes_read": 69930752.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)4>(const uint4 *, cons",
+      "dram__throughput": 67.46,
+      "gpu__time_duration": 119808.0,
+      "lts__t_sectors_op_read": 4369937.0,
+      "lts__throughput": 42.41,
+      "sm__cycles_active": 89.58,
+      "sm__pipe_tensor_cycles_active": 22.99,
+      "sm__throughput": 22.99,
+      "sm__warps_active": 30.09,
+      "smsp__inst_executed": 12351958.0,
+      "dram_mib": 66.691162109375,
+      "l2_mib": 133.35989379882812,
+      "inst_m": 12.351958
+    },
+    {
+      "b": 64,
+      "h": 58,
+      "method": "5414",
+      "dram__bytes_read": 70201984.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)5>(const uint4 *, cons",
+      "dram__throughput": 65.43,
+      "gpu__time_duration": 123456.0,
+      "lts__t_sectors_op_read": 4326840.0,
+      "lts__throughput": 40.55,
+      "sm__cycles_active": 98.04,
+      "sm__pipe_tensor_cycles_active": 22.74,
+      "sm__throughput": 22.74,
+      "sm__warps_active": 27.84,
+      "smsp__inst_executed": 9456505.0,
+      "dram_mib": 66.9498291015625,
+      "l2_mib": 132.044677734375,
+      "inst_m": 9.456505
+    },
+    {
+      "b": 128,
+      "h": 116,
+      "method": "bf",
+      "dram__bytes_read": 71121152.0,
+      "kernel": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3",
+      "dram__throughput": 56.36,
+      "gpu__time_duration": 151872.0,
+      "lts__t_sectors_op_read": 3292032.0,
+      "lts__throughput": 25.91,
+      "sm__cycles_active": 77.9,
+      "sm__pipe_tensor_cycles_active": 33.95,
+      "sm__throughput": 33.95,
+      "sm__warps_active": 13.0,
+      "smsp__inst_executed": 5984637.0,
+      "dram_mib": 67.826416015625,
+      "l2_mib": 100.46484375,
+      "inst_m": 5.984637
+    },
+    {
+      "b": 128,
+      "h": 116,
+      "method": "old",
+      "dram__bytes_read": 93911040.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)2, (int)128>(const uint4 *, co",
+      "dram__throughput": 67.57,
+      "gpu__time_duration": 160672.0,
+      "lts__t_sectors_op_read": 11083827.0,
+      "lts__throughput": 78.86,
+      "sm__cycles_active": 90.28,
+      "sm__pipe_tensor_cycles_active": 32.51,
+      "sm__throughput": 32.51,
+      "sm__warps_active": 24.33,
+      "smsp__inst_executed": 7753728.0,
+      "dram_mib": 89.560546875,
+      "l2_mib": 338.2515563964844,
+      "inst_m": 7.753728
+    },
+    {
+      "b": 128,
+      "h": 116,
+      "method": "414",
+      "dram__bytes_read": 87687680.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)0>(const uint4 *, cons",
+      "dram__throughput": 58.94,
+      "gpu__time_duration": 172832.0,
+      "lts__t_sectors_op_read": 11776399.0,
+      "lts__throughput": 76.74,
+      "sm__cycles_active": 95.14,
+      "sm__pipe_tensor_cycles_active": 31.53,
+      "sm__throughput": 31.53,
+      "sm__warps_active": 35.58,
+      "smsp__inst_executed": 12168192.0,
+      "dram_mib": 83.62548828125,
+      "l2_mib": 359.3871765136719,
+      "inst_m": 12.168192
+    },
+    {
+      "b": 128,
+      "h": 116,
+      "method": "1414",
+      "dram__bytes_read": 75937024.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)1>(const uint4 *, cons",
+      "dram__throughput": 37.82,
+      "gpu__time_duration": 236512.0,
+      "lts__t_sectors_op_read": 14648268.0,
+      "lts__throughput": 69.59,
+      "sm__cycles_active": 95.47,
+      "sm__pipe_tensor_cycles_active": 23.35,
+      "sm__throughput": 33.05,
+      "sm__warps_active": 21.3,
+      "smsp__inst_executed": 46287616.0,
+      "dram_mib": 72.419189453125,
+      "l2_mib": 447.0296630859375,
+      "inst_m": 46.287616
+    },
+    {
+      "b": 128,
+      "h": 116,
+      "method": "2414",
+      "dram__bytes_read": 75104768.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)2>(const uint4 *, cons",
+      "dram__throughput": 40.32,
+      "gpu__time_duration": 219680.0,
+      "lts__t_sectors_op_read": 14387449.0,
+      "lts__throughput": 74.5,
+      "sm__cycles_active": 95.87,
+      "sm__pipe_tensor_cycles_active": 24.98,
+      "sm__throughput": 31.53,
+      "sm__warps_active": 21.45,
+      "smsp__inst_executed": 34360064.0,
+      "dram_mib": 71.62548828125,
+      "l2_mib": 439.0700988769531,
+      "inst_m": 34.360064
+    },
+    {
+      "b": 128,
+      "h": 116,
+      "method": "3414",
+      "dram__bytes_read": 72048128.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)3>(const uint4 *, cons",
+      "dram__throughput": 40.53,
+      "gpu__time_duration": 210208.0,
+      "lts__t_sectors_op_read": 10909155.0,
+      "lts__throughput": 59.43,
+      "sm__cycles_active": 92.32,
+      "sm__pipe_tensor_cycles_active": 26.31,
+      "sm__throughput": 26.31,
+      "sm__warps_active": 27.48,
+      "smsp__inst_executed": 20266730.0,
+      "dram_mib": 68.71044921875,
+      "l2_mib": 332.9209899902344,
+      "inst_m": 20.26673
+    },
+    {
+      "b": 128,
+      "h": 116,
+      "method": "4414",
+      "dram__bytes_read": 70779904.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)4>(const uint4 *, cons",
+      "dram__throughput": 49.14,
+      "gpu__time_duration": 169632.0,
+      "lts__t_sectors_op_read": 10915169.0,
+      "lts__throughput": 74.73,
+      "sm__cycles_active": 95.07,
+      "sm__pipe_tensor_cycles_active": 32.03,
+      "sm__throughput": 32.03,
+      "sm__warps_active": 35.02,
+      "smsp__inst_executed": 24171692.0,
+      "dram_mib": 67.5009765625,
+      "l2_mib": 333.1045227050781,
+      "inst_m": 24.171692
+    },
+    {
+      "b": 128,
+      "h": 116,
+      "method": "5414",
+      "dram__bytes_read": 71196544.0,
+      "kernel": "void <unnamed>::gemm<(int)2, (int)4, (int)4, (int)1, (int)5>(const uint4 *, cons",
+      "dram__throughput": 40.7,
+      "gpu__time_duration": 207072.0,
+      "lts__t_sectors_op_read": 10886717.0,
+      "lts__throughput": 60.26,
+      "sm__cycles_active": 93.61,
+      "sm__pipe_tensor_cycles_active": 26.5,
+      "sm__throughput": 26.5,
+      "sm__warps_active": 27.4,
+      "smsp__inst_executed": 18348530.0,
+      "dram_mib": 67.8983154296875,
+      "l2_mib": 332.2362365722656,
+      "inst_m": 18.34853
+    }
+  ],
+  "replay": {
+    "64": {
+      "steps": 508,
+      "mixed": 6800,
+      "few": 4608,
+      "checks": 274,
+      "choice": {
+        "joint": 6414,
+        "compact": 7414
+      },
+      "us": {
+        "bf": 122.32427821439855,
+        "old": 117.30734769035789,
+        "joint": 119.89507394678452,
+        "compact": 114.55468121696921
+      },
+      "ms_per_step": {
+        "bf": 1.6374115981454924,
+        "old": 1.570255835225263,
+        "joint": 1.6048946906262496,
+        "compact": 1.5334091186523438
+      },
+      "wins": {
+        "bf": 0,
+        "old": 0,
+        "joint": 0,
+        "compact": 16
+      },
+      "groups": 16
+    },
+    "128": {
+      "steps": 254,
+      "mixed": 3502,
+      "few": 1974,
+      "checks": 262,
+      "choice": {
+        "joint": 6424,
+        "compact": 7424
+      },
+      "us": {
+        "bf": 170.71821647395686,
+        "old": 189.32981725286444,
+        "joint": 199.13655863292962,
+        "compact": 195.3576053638992
+      },
+      "ms_per_step": {
+        "bf": 2.3537606066606176,
+        "old": 2.6103662205493356,
+        "joint": 2.7455757020965335,
+        "compact": 2.693473755843996
+      },
+      "wins": {
+        "bf": 8,
+        "old": 0,
+        "joint": 0,
+        "compact": 0
+      },
+      "groups": 8
+    }
+  },
+  "speed": {
+    "64": {
+      "full": {
+        "tpot": 6.602325386873733,
+        "rounds": [
+          6.600525963494158,
+          6.617941277644296,
+          6.588508919482742
+        ],
+        "tps": 9693.554353931144,
+        "depth": 16,
+        "mixed": 0,
+        "ttft": 1579.7126991674304,
+        "wall": 2429.2835568388305,
+        "peak": 9.936089992523193
+      },
+      "lean": {
+        "tpot": 7.092269009169866,
+        "rounds": [
+          7.094056492187376,
+          7.071420183683943,
+          7.111330351638277
+        ],
+        "tps": 9023.910389926265,
+        "depth": 11.24566313976378,
+        "mixed": 13.385826771653543,
+        "ttft": 1573.1705877309043,
+        "wall": 2485.7191757764667,
+        "peak": 10.054131984710693
+      },
+      "small": {
+        "tpot": 7.126716778948512,
+        "rounds": [
+          7.102338745676744,
+          7.142216445672817,
+          7.135595145495975
+        ],
+        "tps": 8980.292326060791,
+        "depth": 11.24566313976378,
+        "mixed": 13.385826771653543,
+        "ttft": 1575.6331185499828,
+        "wall": 2494.134633724267,
+        "peak": 11.727685451507568
+      },
+      "codec": {
+        "tpot": 7.069738121004164,
+        "rounds": [
+          7.041583153030534,
+          7.084521463170178,
+          7.08310974681178
+        ],
+        "tps": 9052.66912360675,
+        "depth": 11.24566313976378,
+        "mixed": 13.385826771653543,
+        "ttft": 1579.704183464249,
+        "wall": 2490.1120675882944,
+        "peak": 10.764816284179688
+      }
+    },
+    "128": {
+      "full": {
+        "tpot": 10.761969119036605,
+        "rounds": [
+          10.750131890559055,
+          10.74303625386179,
+          10.792739212688968
+        ],
+        "tps": 11893.73418416372,
+        "depth": 16,
+        "mixed": 0,
+        "ttft": 3133.0907568335533,
+        "wall": 4519.83929083993,
+        "peak": 11.695030212402344
+      },
+      "lean": {
+        "tpot": 11.658465178082073,
+        "rounds": [
+          11.60197721896913,
+          11.668430311297337,
+          11.704988003979752
+        ],
+        "tps": 10979.146744001959,
+        "depth": 11.260642224409448,
+        "mixed": 13.78740157480315,
+        "ttft": 3144.0672843406596,
+        "wall": 4646.106445851426,
+        "peak": 11.811973571777344
+      },
+      "small": {
+        "tpot": 11.609319921367828,
+        "rounds": [
+          11.577191648960817,
+          11.62483957119462,
+          11.625928543948048
+        ],
+        "tps": 11025.62431451358,
+        "depth": 11.260642224409448,
+        "mixed": 13.78740157480315,
+        "ttft": 3129.743717300395,
+        "wall": 4625.235825000952,
+        "peak": 12.844779968261719
+      },
+      "codec": {
+        "tpot": 11.724945130877764,
+        "rounds": [
+          11.689116144332829,
+          11.74860369179427,
+          11.737115556506192
+        ],
+        "tps": 10916.895437140314,
+        "depth": 11.260642224409448,
+        "mixed": 13.78740157480315,
+        "ttft": 3151.2934966012836,
+        "wall": 4659.735216448705,
+        "peak": 12.524081707000732
+      }
+    }
+  },
+  "flags": [],
+  "verified": [
+    "pilot02",
+    "pilot04",
+    "fixed01",
+    "dedicated01",
+    "counters01",
+    "replay01",
+    "other02",
+    "codec-64",
+    "codec-128",
+    "full-64",
+    "full-128"
+  ],
+  "hash_count": 826
+}

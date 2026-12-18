@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-a4-mix-20261218/measure_launch.sh splits bench/results/river-vllm-a4-mix-20261218/verify_all.py 

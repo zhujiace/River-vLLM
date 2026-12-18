@@ -1,0 +1,489 @@
+{
+  "before": [
+    {
+      "b": 64,
+      "k": 2048,
+      "n": 16384,
+      "h": 58,
+      "name": "void <unnamed>::gemm<(int)2, (int)4, (bool)0>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 100551680.0,
+      "dram__throughput": 80.63,
+      "gpu__time_duration": 142016.0,
+      "lts__throughput": 84.96,
+      "sm__cycles_active": 94.78,
+      "sm__pipe_tensor_cycles_active": 20.46,
+      "sm__throughput": 20.46,
+      "sm__warps_active": 32.97
+    },
+    {
+      "b": 64,
+      "k": 2048,
+      "n": 16384,
+      "h": 3,
+      "name": "void <unnamed>::gemm<(int)2, (int)4, (bool)0>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 84861440.0,
+      "dram__throughput": 88.57,
+      "gpu__time_duration": 110240.0,
+      "lts__throughput": 48.6,
+      "sm__cycles_active": 93.34,
+      "sm__pipe_tensor_cycles_active": 18.27,
+      "sm__throughput": 19.01,
+      "sm__warps_active": 31.4
+    },
+    {
+      "b": 128,
+      "k": 2048,
+      "n": 16384,
+      "h": 116,
+      "name": "void <unnamed>::gemm<(int)2, (int)4, (bool)0>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 145036928.0,
+      "dram__throughput": 61.49,
+      "gpu__time_duration": 268448.0,
+      "lts__throughput": 90.22,
+      "sm__cycles_active": 97.92,
+      "sm__pipe_tensor_cycles_active": 20.55,
+      "sm__throughput": 20.55,
+      "sm__warps_active": 36.51
+    },
+    {
+      "b": 128,
+      "k": 2048,
+      "n": 16384,
+      "h": 6,
+      "name": "void <unnamed>::gemm<(int)2, (int)4, (bool)0>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 85790720.0,
+      "dram__throughput": 77.75,
+      "gpu__time_duration": 129536.0,
+      "lts__throughput": 67.17,
+      "sm__cycles_active": 90.15,
+      "sm__pipe_tensor_cycles_active": 25.44,
+      "sm__throughput": 30.19,
+      "sm__warps_active": 32.83
+    },
+    {
+      "b": 64,
+      "k": 8192,
+      "n": 2048,
+      "h": 58,
+      "name": "void <unnamed>::gemm<(int)8, (int)2, (bool)0>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 59239424.0,
+      "dram__throughput": 81.63,
+      "gpu__time_duration": 82400.0,
+      "lts__throughput": 88.6,
+      "sm__cycles_active": 96.6,
+      "sm__pipe_tensor_cycles_active": 17.74,
+      "sm__throughput": 17.74,
+      "sm__warps_active": 60.45
+    },
+    {
+      "b": 64,
+      "k": 8192,
+      "n": 2048,
+      "h": 3,
+      "name": "void <unnamed>::gemm<(int)8, (int)2, (bool)0>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 43081344.0,
+      "dram__throughput": 90.13,
+      "gpu__time_duration": 54944.0,
+      "lts__throughput": 69.84,
+      "sm__cycles_active": 92.1,
+      "sm__pipe_tensor_cycles_active": 18.27,
+      "sm__throughput": 21.72,
+      "sm__warps_active": 57.47
+    },
+    {
+      "b": 128,
+      "k": 8192,
+      "n": 2048,
+      "h": 116,
+      "name": "void <unnamed>::gemm<(int)4, (int)4, (bool)0>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 89322752.0,
+      "dram__throughput": 72.18,
+      "gpu__time_duration": 139040.0,
+      "lts__throughput": 86.79,
+      "sm__cycles_active": 93.77,
+      "sm__pipe_tensor_cycles_active": 19.71,
+      "sm__throughput": 19.71,
+      "sm__warps_active": 25.97
+    },
+    {
+      "b": 128,
+      "k": 8192,
+      "n": 2048,
+      "h": 6,
+      "name": "void <unnamed>::gemm<(int)4, (int)4, (bool)0>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 43692032.0,
+      "dram__throughput": 56.36,
+      "gpu__time_duration": 89984.0,
+      "lts__throughput": 63.39,
+      "sm__cycles_active": 78.56,
+      "sm__pipe_tensor_cycles_active": 21.17,
+      "sm__throughput": 24.89,
+      "sm__warps_active": 20.54
+    }
+  ],
+  "after": [
+    {
+      "b": 64,
+      "k": 2048,
+      "n": 16384,
+      "h": 58,
+      "name": "void <unnamed>::gemm<(int)2, (int)2, (bool)0, (int)2>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 86565376.0,
+      "dram__throughput": 87.88,
+      "gpu__time_duration": 112256.0,
+      "lts__throughput": 75.33,
+      "sm__cycles_active": 96.96,
+      "sm__pipe_tensor_cycles_active": 26.52,
+      "sm__throughput": 26.52,
+      "sm__warps_active": 60.12
+    },
+    {
+      "b": 64,
+      "k": 2048,
+      "n": 16384,
+      "h": 3,
+      "name": "void <unnamed>::gemm<(int)2, (int)2, (bool)0, (int)2>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 85131264.0,
+      "dram__throughput": 89.53,
+      "gpu__time_duration": 109184.0,
+      "lts__throughput": 54.03,
+      "sm__cycles_active": 94.61,
+      "sm__pipe_tensor_cycles_active": 18.12,
+      "sm__throughput": 21.94,
+      "sm__warps_active": 55.05
+    },
+    {
+      "b": 128,
+      "k": 2048,
+      "n": 16384,
+      "h": 116,
+      "name": "void <unnamed>::gemm<(int)2, (int)4, (bool)0, (int)4>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 87451648.0,
+      "dram__throughput": 56.64,
+      "gpu__time_duration": 179712.0,
+      "lts__throughput": 80.02,
+      "sm__cycles_active": 95.82,
+      "sm__pipe_tensor_cycles_active": 31.41,
+      "sm__throughput": 31.41,
+      "sm__warps_active": 35.4
+    },
+    {
+      "b": 128,
+      "k": 2048,
+      "n": 16384,
+      "h": 6,
+      "name": "void <unnamed>::gemm<(int)2, (int)4, (bool)0, (int)4>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 85792384.0,
+      "dram__throughput": 77.37,
+      "gpu__time_duration": 130112.0,
+      "lts__throughput": 65.91,
+      "sm__cycles_active": 89.51,
+      "sm__pipe_tensor_cycles_active": 25.13,
+      "sm__throughput": 29.43,
+      "sm__warps_active": 33.11
+    },
+    {
+      "b": 64,
+      "k": 8192,
+      "n": 2048,
+      "h": 58,
+      "name": "void <unnamed>::gemm<(int)8, (int)2, (bool)0, (int)2>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 48924672.0,
+      "dram__throughput": 82.34,
+      "gpu__time_duration": 67968.0,
+      "lts__throughput": 85.22,
+      "sm__cycles_active": 96.45,
+      "sm__pipe_tensor_cycles_active": 21.57,
+      "sm__throughput": 21.57,
+      "sm__warps_active": 59.09
+    },
+    {
+      "b": 64,
+      "k": 8192,
+      "n": 2048,
+      "h": 3,
+      "name": "void <unnamed>::gemm<(int)8, (int)2, (bool)0, (int)2>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 43086080.0,
+      "dram__throughput": 89.32,
+      "gpu__time_duration": 55744.0,
+      "lts__throughput": 67.88,
+      "sm__cycles_active": 90.85,
+      "sm__pipe_tensor_cycles_active": 18.27,
+      "sm__throughput": 21.21,
+      "sm__warps_active": 53.46
+    },
+    {
+      "b": 128,
+      "k": 8192,
+      "n": 2048,
+      "h": 116,
+      "name": "void <unnamed>::gemm<(int)4, (int)4, (bool)0, (int)2>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 48498816.0,
+      "dram__throughput": 58.23,
+      "gpu__time_duration": 95328.0,
+      "lts__throughput": 77.82,
+      "sm__cycles_active": 88.91,
+      "sm__pipe_tensor_cycles_active": 29.44,
+      "sm__throughput": 29.44,
+      "sm__warps_active": 13.14
+    },
+    {
+      "b": 128,
+      "k": 8192,
+      "n": 2048,
+      "h": 6,
+      "name": "void <unnamed>::gemm<(int)4, (int)4, (bool)0, (int)2>(const uint4 *, const uint4 *, const uint4 *, const unsigned int *, const float *, const __nv_bfloat16 *, const int *, const int *, unsigned int *, int, int, int)",
+      "dram__bytes_read": 45664128.0,
+      "dram__throughput": 73.48,
+      "gpu__time_duration": 71904.0,
+      "lts__throughput": 69.66,
+      "sm__cycles_active": 78.57,
+      "sm__pipe_tensor_cycles_active": 22.94,
+      "sm__throughput": 25.54,
+      "sm__warps_active": 21.23
+    }
+  ],
+  "graph": {
+    "graph-a4-64": {
+      "dram__bytes_read": 4477068672.0,
+      "dram__throughput": 39.28333333333333,
+      "gpu__time_duration": 12794389.333333334,
+      "lts__throughput": 27.736666666666665,
+      "sm__cycles_active": 50.87,
+      "sm__pipe_tensor_cycles_active": 8.043333333333333,
+      "sm__throughput": 8.043333333333333,
+      "sm__warps_active": 16.03
+    },
+    "graph-bf-64": {
+      "dram__bytes_read": 3735685376.0,
+      "dram__throughput": 67.18666666666667,
+      "gpu__time_duration": 6319530.666666667,
+      "lts__throughput": 26.28,
+      "sm__cycles_active": 75.75,
+      "sm__pipe_tensor_cycles_active": 23.580000000000002,
+      "sm__throughput": 23.580000000000002,
+      "sm__warps_active": 9.87
+    },
+    "graph-a4-128": {
+      "dram__bytes_read": 6980772906.666667,
+      "dram__throughput": 61.99666666666667,
+      "gpu__time_duration": 12746613.333333334,
+      "lts__throughput": 50.10666666666667,
+      "sm__cycles_active": 65.73,
+      "sm__pipe_tensor_cycles_active": 11.256666666666668,
+      "sm__throughput": 11.256666666666668,
+      "sm__warps_active": 16.586666666666666
+    },
+    "graph-bf-128": {
+      "dram__bytes_read": 5612093568.0,
+      "dram__throughput": 42.54666666666667,
+      "gpu__time_duration": 17060949.333333332,
+      "lts__throughput": 20.38,
+      "sm__cycles_active": 71.25333333333333,
+      "sm__pipe_tensor_cycles_active": 26.956666666666667,
+      "sm__throughput": 26.956666666666667,
+      "sm__warps_active": 11.183333333333334
+    }
+  },
+  "timing": {
+    "64": {
+      "old": {
+        "tpot": 8.006594451193227,
+        "rounds": [
+          7.985612036528315,
+          8.020119440895835,
+          8.014051876155527
+        ],
+        "ttft": 1583.752998461326,
+        "wall": 2614.7858252127967,
+        "tps": 7993.410980177977,
+        "depth": 11.24566313976378,
+        "mixed": 13.385826771653543,
+        "pure": 0.44685039370078705
+      },
+      "matched": 6.572257641218895,
+      "opt": {
+        "tpot": 7.373970993757835,
+        "rounds": [
+          7.367175470260302,
+          7.386595800914985,
+          7.368141710098217
+        ],
+        "ttft": 1577.3407003531854,
+        "wall": 2527.1600699052215,
+        "tps": 8679.177074899922,
+        "depth": 11.24566313976378,
+        "mixed": 13.385826771653543,
+        "pure": 0.44685039370078705,
+        "vs_old": -7.901280142159706,
+        "vs_matched": 12.198446809371477,
+        "vs_bf": 3.8698277467799747
+      },
+      "bf": {
+        "tpot": 7.099242536277752,
+        "rounds": [
+          7.059781903797012,
+          7.132321255149569,
+          7.105624449886675
+        ],
+        "ttft": 1586.563139533003,
+        "wall": 2501.046375837177,
+        "tps": 9015.046277536567,
+        "depth": 16,
+        "mixed": 0,
+        "pure": 0
+      }
+    },
+    "128": {
+      "old": {
+        "tpot": 13.604320480617794,
+        "rounds": [
+          13.579049840657495,
+          13.612800219103576,
+          13.621111382092312
+        ],
+        "ttft": 3144.1551567986608,
+        "wall": 4894.723638116072,
+        "tps": 9408.775703451181,
+        "depth": 11.260642224409448,
+        "mixed": 13.78740157480315,
+        "pure": 0.20472440944881853
+      },
+      "matched": 10.747802412636052,
+      "opt": {
+        "tpot": 11.954617434794821,
+        "rounds": [
+          11.934945103162386,
+          11.954952669366607,
+          11.97395453185547
+        ],
+        "ttft": 3132.153443992138,
+        "wall": 4672.545762887846,
+        "tps": 10707.159865061536,
+        "depth": 11.260642224409448,
+        "mixed": 13.78740157480315,
+        "pure": 0.20472440944881853,
+        "vs_old": -12.12631713706922,
+        "vs_matched": 11.228481654444389,
+        "vs_bf": 3.102237694303467
+      },
+      "bf": {
+        "tpot": 11.594915592656752,
+        "rounds": [
+          11.567677121873446,
+          11.560584627473213,
+          11.656485028623596
+        ],
+        "ttft": 3162.3392791176834,
+        "wall": 4656.831389913957,
+        "tps": 11039.321414384807,
+        "depth": 16,
+        "mixed": 0,
+        "pure": 0
+      }
+    }
+  },
+  "replay": {
+    "64": {
+      "bf": 3.0472289994359016,
+      "old": 4.048818990588188,
+      "new": 3.36360801756382
+    },
+    "128": {
+      "bf": 4.6016949862241745,
+      "old": 6.951177969574928,
+      "new": 5.285755008459091
+    }
+  },
+  "sources": [
+    "river-vllm-a4-mix-20261218/tune2",
+    "river-vllm-a4-mix-20261218/tune3",
+    "river-vllm-a4-mix-20261218/splits",
+    "river-vllm-a4-mix-20261218/replay",
+    "river-vllm-a4-mix-20261218/blocks1",
+    "river-vllm-a4-mix-20261218/blocks2",
+    "river-vllm-a4-speed-20261218/a4-64-r1",
+    "river-vllm-a4-mix-20261218/graph-a4-64",
+    "river-vllm-a4-mix-20261218/graph-bf-64",
+    "river-vllm-a4-mix-20261218/opt-64",
+    "river-vllm-a4-mix-20261218/bf-64",
+    "river-vllm-a4-speed-20261218/a4-128-r1",
+    "river-vllm-a4-mix-20261218/graph-a4-128",
+    "river-vllm-a4-mix-20261218/graph-bf-128",
+    "river-vllm-a4-mix-20261218/opt-128",
+    "river-vllm-a4-mix-20261218/bf-128"
+  ],
+  "times": [
+    [
+      "2026-12-18T10:06:01+08:00",
+      "2026-12-18T10:07:13+08:00",
+      "graph-a4-64"
+    ],
+    [
+      "2026-12-18T10:07:14+08:00",
+      "2026-12-18T10:08:03+08:00",
+      "graph-bf-64"
+    ],
+    [
+      "2026-12-18T10:08:04+08:00",
+      "2026-12-18T10:09:31+08:00",
+      "graph-a4-128"
+    ],
+    [
+      "2026-12-18T10:09:44+08:00",
+      "2026-12-18T10:11:21+08:00",
+      "graph-bf-128"
+    ],
+    [
+      "2026-12-18T10:11:22+08:00",
+      "2026-12-18T10:11:34+08:00",
+      "tune2"
+    ],
+    [
+      "2026-12-18T10:11:35+08:00",
+      "2026-12-18T10:11:56+08:00",
+      "blocks1"
+    ],
+    [
+      "2026-12-18T10:11:57+08:00",
+      "2026-12-18T10:12:08+08:00",
+      "tune3"
+    ],
+    [
+      "2026-12-18T10:12:10+08:00",
+      "2026-12-18T10:12:20+08:00",
+      "splits"
+    ],
+    [
+      "2026-12-18T10:12:20+08:00",
+      "2026-12-18T10:12:38+08:00",
+      "blocks2"
+    ],
+    [
+      "2026-12-18T10:12:39+08:00",
+      "2026-12-18T10:13:51+08:00",
+      "opt-128"
+    ],
+    [
+      "2026-12-18T10:13:51+08:00",
+      "2026-12-18T10:14:07+08:00",
+      "replay"
+    ],
+    [
+      "2026-12-18T10:14:07+08:00",
+      "2026-12-18T10:15:17+08:00",
+      "opt-64"
+    ],
+    [
+      "2026-12-18T10:15:18+08:00",
+      "2026-12-18T10:16:30+08:00",
+      "bf-64"
+    ],
+    [
+      "2026-12-18T10:16:31+08:00",
+      "2026-12-18T10:17:41+08:00",
+      "bf-128"
+    ]
+  ],
+  "external": []
+}

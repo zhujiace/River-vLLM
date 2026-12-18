@@ -1,0 +1,632 @@
+[
+  {
+    "layer": 1,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 29957568
+  },
+  {
+    "layer": 1,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29831264
+  },
+  {
+    "layer": 1,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 29735584
+  },
+  {
+    "layer": 1,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 8040080
+  },
+  {
+    "layer": 1,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1978064
+  },
+  {
+    "layer": 1,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1921248
+  },
+  {
+    "layer": 1,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7611888
+  },
+  {
+    "layer": 2,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 29987216
+  },
+  {
+    "layer": 2,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29798640
+  },
+  {
+    "layer": 2,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 29911248
+  },
+  {
+    "layer": 2,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 8034000
+  },
+  {
+    "layer": 2,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1951920
+  },
+  {
+    "layer": 2,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1881600
+  },
+  {
+    "layer": 2,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7548112
+  },
+  {
+    "layer": 3,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30237680
+  },
+  {
+    "layer": 3,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29844992
+  },
+  {
+    "layer": 3,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 29948336
+  },
+  {
+    "layer": 3,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 7786816
+  },
+  {
+    "layer": 3,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1916592
+  },
+  {
+    "layer": 3,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1890448
+  },
+  {
+    "layer": 3,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7577200
+  },
+  {
+    "layer": 4,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30359984
+  },
+  {
+    "layer": 4,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29917600
+  },
+  {
+    "layer": 4,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 30021856
+  },
+  {
+    "layer": 4,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 7908544
+  },
+  {
+    "layer": 4,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1914336
+  },
+  {
+    "layer": 4,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1892496
+  },
+  {
+    "layer": 4,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7635392
+  },
+  {
+    "layer": 5,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30371584
+  },
+  {
+    "layer": 5,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29921952
+  },
+  {
+    "layer": 5,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 30125760
+  },
+  {
+    "layer": 5,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 8016624
+  },
+  {
+    "layer": 5,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1957088
+  },
+  {
+    "layer": 5,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1882240
+  },
+  {
+    "layer": 5,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7641024
+  },
+  {
+    "layer": 6,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30478400
+  },
+  {
+    "layer": 6,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29953952
+  },
+  {
+    "layer": 6,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 30163232
+  },
+  {
+    "layer": 6,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 7773856
+  },
+  {
+    "layer": 6,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1970240
+  },
+  {
+    "layer": 6,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1895904
+  },
+  {
+    "layer": 6,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7652320
+  },
+  {
+    "layer": 7,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30673248
+  },
+  {
+    "layer": 7,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29991040
+  },
+  {
+    "layer": 7,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 30198464
+  },
+  {
+    "layer": 7,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 7936224
+  },
+  {
+    "layer": 7,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1936336
+  },
+  {
+    "layer": 7,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1885600
+  },
+  {
+    "layer": 7,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7672528
+  },
+  {
+    "layer": 8,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30531168
+  },
+  {
+    "layer": 8,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 30027600
+  },
+  {
+    "layer": 8,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 30125040
+  },
+  {
+    "layer": 8,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 7923952
+  },
+  {
+    "layer": 8,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1952208
+  },
+  {
+    "layer": 8,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1888448
+  },
+  {
+    "layer": 8,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7653264
+  },
+  {
+    "layer": 9,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30656448
+  },
+  {
+    "layer": 9,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 30020912
+  },
+  {
+    "layer": 9,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 30097328
+  },
+  {
+    "layer": 9,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 8074768
+  },
+  {
+    "layer": 9,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1911088
+  },
+  {
+    "layer": 9,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1896912
+  },
+  {
+    "layer": 9,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7667760
+  },
+  {
+    "layer": 10,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30500528
+  },
+  {
+    "layer": 10,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29938496
+  },
+  {
+    "layer": 10,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 30031680
+  },
+  {
+    "layer": 10,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 8145584
+  },
+  {
+    "layer": 10,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1933248
+  },
+  {
+    "layer": 10,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1930000
+  },
+  {
+    "layer": 10,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7594448
+  },
+  {
+    "layer": 11,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30318992
+  },
+  {
+    "layer": 11,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29853760
+  },
+  {
+    "layer": 11,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 29952544
+  },
+  {
+    "layer": 11,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 7748080
+  },
+  {
+    "layer": 11,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1929248
+  },
+  {
+    "layer": 11,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1905680
+  },
+  {
+    "layer": 11,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7576768
+  },
+  {
+    "layer": 12,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30250576
+  },
+  {
+    "layer": 12,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29824064
+  },
+  {
+    "layer": 12,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 29947520
+  },
+  {
+    "layer": 12,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 8010128
+  },
+  {
+    "layer": 12,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1966144
+  },
+  {
+    "layer": 12,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1918768
+  },
+  {
+    "layer": 12,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7585024
+  },
+  {
+    "layer": 13,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30246000
+  },
+  {
+    "layer": 13,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29819296
+  },
+  {
+    "layer": 13,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 29982720
+  },
+  {
+    "layer": 13,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 7981008
+  },
+  {
+    "layer": 13,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 1931040
+  },
+  {
+    "layer": 13,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1923056
+  },
+  {
+    "layer": 13,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7534224
+  },
+  {
+    "layer": 14,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30433744
+  },
+  {
+    "layer": 14,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29828544
+  },
+  {
+    "layer": 14,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 29970464
+  },
+  {
+    "layer": 14,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 8115424
+  },
+  {
+    "layer": 14,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 2021856
+  },
+  {
+    "layer": 14,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1976048
+  },
+  {
+    "layer": 14,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7568848
+  },
+  {
+    "layer": 15,
+    "part": "gate",
+    "weights": 16777216,
+    "bytes": 30623968
+  },
+  {
+    "layer": 15,
+    "part": "up",
+    "weights": 16777216,
+    "bytes": 29960016
+  },
+  {
+    "layer": 15,
+    "part": "down",
+    "weights": 16777216,
+    "bytes": 30024352
+  },
+  {
+    "layer": 15,
+    "part": "q",
+    "weights": 4194304,
+    "bytes": 8214688
+  },
+  {
+    "layer": 15,
+    "part": "k",
+    "weights": 1048576,
+    "bytes": 2014960
+  },
+  {
+    "layer": 15,
+    "part": "v",
+    "weights": 1048576,
+    "bytes": 1977360
+  },
+  {
+    "layer": 15,
+    "part": "o",
+    "weights": 4194304,
+    "bytes": 7644816
+  }
+]

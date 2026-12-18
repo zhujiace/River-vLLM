@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>River · 动态退出与 GPU 负载</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#13333c;background:#f3f6f5;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#11303a;color:white}main,nav{max-width:1080px;padding:18px 24px;margin:auto}nav,.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav b{letter-spacing:.18em}a{color:#00796f}nav a{color:#9ce5d6}h1{font-size:clamp(24px,3.3vw,36px);margin:4px 0}h2{font-size:19px;margin:0 0 14px}p{color:#4a636b;margin:8px 0}button{font:inherit;background:#fff;border:1px solid #b4c8c8;border-radius:9px;padding:7px 16px;cursor:pointer}button[aria-pressed=true]{color:white;background:#13333c}
+section{padding:21px 24px;border:1px solid #dae4e1;background:white;border-radius:14px;margin:16px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0}
+.row{display:grid;grid-template-columns:110px 1fr 96px;gap:8px;align-items:center;margin:12px 0;font-size:14px}
+.track{height:15px;border-radius:4px;background:#eff4f3;overflow:hidden}.track div{height:100%;border-radius:4px}
+.row b{text-align:right}strong{color:#007a6f}footer{margin:16px 0 36px}small{color:#486470}.note{background:#eef9f6;padding:12px;border-radius:9px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:right;padding:8px 0;border-bottom:1px solid #e7efed}th:first-child,td:first-child{text-align:left}
+@media(max-width:740px){.grid{grid-template-columns:1fr}section{padding:16px 12px}main,nav{padding:14px}.row{grid-template-columns:92px 1fr 80px;font-size:13px;gap:5px}td,th{font-size:12px}}
+</style>
+<header><nav><b>RIVER　/　03</b><a href="../river-vllm-a4-speed-20261218/index.html">上轮 W4A4 测量 ↗</a></nav></header>
+<main>
+<p>RTX 3090 · Llama 3.2 1B Instruct · 阈值 0.80</p>
+<div class="line"><h1>混合计算省了多少时间？</h1>
+<div><button onclick="render(64)">B64</button> <button onclick="render(128)">B128</button></div></div>
+<p>门控每个 token 重新判断。新旧内核的退出层与生成 token 完全一致。</p>
+<section><h2>每个输出 token 的解码耗时</h2><div id="times"></div><p class="note" id="lead"></p></section>
+<div class="grid">
+<section><h2>混合层投影重放</h2><div id="replay"></div><small>从 16 个真实解码步取分流轨迹，使用合成张量。仅计混合层四组投影和激活，不含注意力与门控。</small></section>
+<section><h2>Gate/Up 显存读取</h2><div id="bytes"></div><small id="split"></small></section></div>
+<section><h2>哪些硬件资源接近峰值？</h2>
+<table><thead><tr><th>Gate/Up</th><th>Tensor 活跃</th><th>L2 吞吐</th><th>显存吞吐</th></tr></thead><tbody id="hw"></tbody></table>
+<p id="detail"></p><small>Nsight Compute 单算子采样，各列相对于各自的持续峰值。整图分析会扰动执行。上方 TPOT 来自关闭分析工具的独立三轮实测。</small></section>
+<footer><a href="报告.md">实验报告</a>　<a href="summary.json">汇总数据</a>　<a href="HANDOFF.md">实验交接</a></footer>
+</main>
+<script>
+const data=__DATA__,el=id=>document.getElementById(id)
+function chart(id,vals,unit=' ms',prec=3){
+ const colors=['#486e85','#ca792d','#038777']
+ el(id).innerHTML=vals.map(([label,value],i)=>'<div class="row"><span>'+label+'</span><div class="track"><div style="background:'+colors[i]+';width:'+100*value/Math.max(...vals.map(x=>x[1]))+'%"></div></div><b>'+value.toFixed(prec)+unit+'</b></div>').join('')
+}
+function render(b){
+ document.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-pressed',btn.textContent==='B'+b))
+ const t=data.timing[b],r=data.replay[b],o=t.opt
+ chart('times',[['vLLM BF16',t.bf.tpot],['原动态退出',t.old.tpot],['优化动态退出',o.tpot]])
+ el('lead').innerHTML='TPOT 较旧版降低 <strong>'+(-o.vs_old).toFixed(1)+'%</strong>，较原生 vLLM 全量 BF16 '+(o.vs_bf>0?'高 ':'低 ')+Math.abs(o.vs_bf).toFixed(1)+'%。优化后吞吐 '+o.tps.toFixed(0)+' tok/s，平均退出层 '+o.depth.toFixed(2)+'，混合层 '+o.mixed.toFixed(2)+'。'
+ chart('replay',[['全量 BF16',r.bf],['原混合投影',r.old],['优化混合投影',r.new]])
+ const pair=['before','after'].map(k=>data[k].find(s=>s.b===b&&s.n===16384&&s.h>b/2))
+ chart('bytes',[['原混合投影',pair[0].dram__bytes_read/1048576],['优化混合投影',pair[1].dram__bytes_read/1048576]],' MiB',1)
+ el('split').textContent='取 '+pair[0].h+' 行 BF16 和 '+(b-pair[0].h)+' 行 W4A4。多行共享权重片段，显存读取下降 '+(100-100*pair[1].dram__bytes_read/pair[0].dram__bytes_read).toFixed(1)+'%。'
+ el('hw').innerHTML=pair.map((s,i)=>'<tr><td>'+(i?'优化后':'优化前')+'</td>'+[s.sm__pipe_tensor_cycles_active,s.lts__throughput,s.dram__throughput].map(n=>'<td>'+n.toFixed(1)+'%</td>').join('')+'</tr>').join('')
+ el('detail').textContent='同卡 River 全 BF16 为 '+t.matched.toFixed(3)+' ms。两套引擎的注意力与图执行不同，优化后的动态退出仍比该对照慢 '+o.vs_matched.toFixed(1)+'%。'
+}
+render(128)
+</script></html>

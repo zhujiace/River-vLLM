@@ -1,0 +1,1 @@
+bash /home/zjc/projects/ee/bench/results/river-vllm-b1-tails-20261217/launch.sh extend-a32-80-01 /home/zjc/projects/ee/bench/results/river-vllm-b1-tails-20261217/infer.py a32 80 256 64 
