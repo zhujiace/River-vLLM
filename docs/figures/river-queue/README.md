@@ -4,20 +4,35 @@
 
 [中文 PDF](overview-zh.pdf) · [中文 SVG](overview-zh.svg) · [中文 PNG](overview-zh.png) · [中文 draw.io](overview-zh.drawio)
 
-![逐请求解码示意。来自不同批次的 A、D 先退出主干，B 多执行一层 BF16 后再与它们合批。](overview-zh.svg)
+![同一轮解码的执行顺序。B、C 与 F 在第 3 步合批执行第 2 层，F 与 G、H 在第 6 步合批执行第 3 层。第 7 步主干结束，第 8 步开始执行 W4A4。](overview-zh.svg)
 
-**读图顺序**　沿蓝色箭头看主干如何重新合批，再从橙色队列沿绿色箭头看尾部如何恢复计算。每行表示模型深度。主干和尾部先后执行。字母标识请求，圆形和方形标识它们的原始输入批次，框内竖线分隔计算批次。
+**沿时间轴从左向右读。** 图中 A 至 I 代表同一轮等待生成一枚 token 的九个请求，示意批次上限为三行。每个蓝色计算框给出本次实际执行的 BF16 层和请求。下方记录该步结束时的队列状态。蓝色行按下一层归类，橙色行按已完成的退出层归类。橙色实心圆表示刚入队，空心圆表示继续等待。
 
-- **分流**　A 和 D 来自不同输入批次，在同一层通过门控，一起排队。B、C、E、F 重新合批后继续执行 BF16。
-- **等待**　B 多算一层 BF16 才进入队列。C、E、F 在更深一层退出。本轮 BF16 工作全部完成后，调度器按退出深度选择要恢复的请求。
-- **合流**　A 和 D 先用 W4A4 算完 B 已经做过的那一层。此时它们与 B 的下一层相同，便能一起继续。C、E、F 组成另一个尾部批次。每个请求只执行一次每个模型层。
-- **回流**　采样后，未结束的请求保留各自的 KV 缓存。每枚新 token 从 BF16 主干开始，重新决定切换位置。
+|图中步骤|BF16 执行层|实际计算的请求|本步转入 W4A4 等待队列|下一步仍需 BF16 的请求|
+|---|---|---|---|---|
+|1|第 1 层|A、B、C|A|B、C 等待第 2 层|
+|2|第 1 层|D、E、F|D、E|F 加入 B、C 的第 2 层队列|
+|3|第 2 层|**B、C、F**|B、C|F 等待第 3 层|
+|4|第 1 层|G、H、I|—|G、H、I 等待第 2 层，F 仍在等第 3 层|
+|5|第 2 层|G、H、I|—|第 3 层队列依次为 F、G、H、I|
+|6|第 3 层|**F、G、H**|F、G、H|I 等待第 3 层|
+|7|第 3 层|I|I|主干已清空|
 
-图中请求组合用于说明流程。实际批次和退出层随门控结果变化。将 [walkthrough.html](walkthrough.html) 保存到本地并用浏览器打开，可按步骤查看，也可点击任意字母单独跟踪请求。
+**同一请求可以多次重新合批。** F 从第二批输入进入主干，在第 3 步与第一批留下的 B、C 一起计算第 2 层。在第 5 步结束时，第三批中的 G、H、I 也抵达第 3 层入口。F 排在队首，调度器按先入先出取 F、G、H。竖线后的 I 留到第 7 步单独计算。
+
+**第 7 步与第 8 步之间的深色竖线标记本轮 BF16 全部完成。** A、D、E 在第 2 步已凑满，直到第 8 步才出队。每个尾部组完成剩余层和采样后，调度器再推进下一组。
+
+|图中步骤|W4A4 组|恢复计算的位置|
+|---|---|---|
+|8|A、D、E|都在第 1 层后退出，一起计算第 2 至 16 层。|
+|9|B、C、F|B、C 先计算第 3 层。F 已在第 6 步用 BF16 算完这一层，从第 4 层起三者共同执行至第 16 层。|
+|10|G、H、I|三者都在第 3 层后退出，一起计算第 4 至 16 层。|
+
+这十步描述一轮解码中的执行顺序。步骤 1 至 7 展开到单次主干层计算，步骤 8 至 10 各展示一组尾部请求。列宽只表示先后顺序。实际退出层由逐请求门控决定。每个仍在生成的请求保留自己的 KV 缓存，下一枚 token 从 BF16 主干开始。将[交互演示](walkthrough.html)保存到本地并用浏览器打开，点击步骤 3、6 可同时查看合批来源与计算结果，点击字母可追踪单个请求。
 
 **实际执行顺序**　策略 28 中，单轮可以包含多个原始输入批次。BF16 每层有自己的待执行队列，另外按退出深度维护 W4A4 等待队列。以 B32、P96 为示意，若第一组在第 1 层退出 5 行，其余 27 行先等待进入第 2 层。第二组再退出 10 行，第 2 层的 BF16 队列就有 49 行。调度器取出 32 行执行该层，剩余 17 行继续等待。调度器推进第三组输入，并在本轮最后排空各 BF16 层的短批。此时才从退出队列组织 W4A4 批次，逐组完成剩余层与采样。若某个请求始终未通过门控，它完成全部 BF16 层后直接等待采样。整轮输出完成后才从入口推进下一轮 token。具体轮次边界和短批规则见[在线调度接口](../../online.md#按轮次选择主干或尾部)。
 
-**英文图注**　Depth-aligned per-request decoding. Letters identify requests and shapes indicate their original input batches. At each layer, requests that pass the gate enter a queue indexed by exit depth. The remaining requests regroup and continue in BF16. Once the BF16 pass finishes, each queued request resumes at its next layer in W4A4. A and D complete the layer that B already ran in BF16, then all three continue in a shared W4A4 batch. Rows indicate model depth. Each new token starts in BF16 with its request’s KV cache.
+**英文图注**　Per-request decoding within one round. Each blue block shows one BF16 layer execution. Blue queues hold requests awaiting the indicated layer. B and C join F for layer 2 at step 3. F later joins G and H for layer 3 at step 6, leaving I for step 7. Orange queues record the state after each step by exit depth. Filled circles mark new arrivals and outlined circles mark requests still waiting. A, D and E form a full batch at step 2 and wait until all BF16 work finishes. Each green step then processes one W4A4 group through sampling. At step 9, B and C run layer 3 before F joins them at layer 4. The example uses three rows per batch. Column widths are schematic.
 
 ## 实测案例与原始轨迹
 
