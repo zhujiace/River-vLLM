@@ -14,4 +14,4 @@ packages = ["river_vllm"]
 license-files = ["LICENSES/Apache-2.0.txt"]
 
 [tool.setuptools.package-data]
-river_vllm = ["ifelse_bridge.cpp", "hetero_bind.cpp", "hetero.cu"]
+river_vllm = ["ifelse_bridge.cpp", "hetero_bind.cpp", "hetero.cu", "queue_ops.cu"]

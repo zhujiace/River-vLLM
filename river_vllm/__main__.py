@@ -18,6 +18,8 @@ def main():
     parser.add_argument("--async-scheduling", action="store_true")
     parser.add_argument("--stream-policy", choices=("off", "sparse", "adaptive"), default="off",
                         help="Opt-in BF16/W4 layer queues on hetero graphs at 64 or 128 rows")
+    parser.add_argument("--queue-policy", choices=("off", "tiles", "streams"), default="off",
+                        help="Experimental W4A4 queues on one SM86 hetero graph of capacity 64 or 128")
     parser.add_argument("--compact-bf16", action="store_true",
                         help="Experimental lossless Gate/Up packets for hetero capture 64 or 128")
     parser.add_argument("--batch-size", type=int, default=1)
@@ -32,7 +34,8 @@ def main():
     llm = build_llm(args.model, tokenizer=args.tokenizer, threshold=args.threshold,
                     capture_sizes=args.capture_sizes, decode_graph=args.decode_graph,
                     async_scheduling=args.async_scheduling, compact_bf16=args.compact_bf16,
-                    stream_policy=args.stream_policy)
+                    stream_policy=args.stream_policy,
+                    queue_policy=args.queue_policy)
     from vllm import SamplingParams
 
     params = SamplingParams(temperature=0, max_tokens=args.max_tokens)

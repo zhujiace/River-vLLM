@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 590" width="1320" height="590" font-family="Source Han Sans CN, Noto Sans CJK SC, sans-serif">
+<title>BF16 和 W4A4 就绪队列的逐层合批与提前结束门控</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="m53697b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#53697b"/></marker></defs>
+<defs><marker id="m2753a1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#2753a1"/></marker></defs>
+<defs><marker id="m007963" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#007963"/></marker></defs>
+<defs><marker id="m995513" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#995513"/></marker></defs>
+<text x="34" y="49" font-size="30" fill="#132f47" font-weight="700">逐请求解码时，两个精度队列怎样协作？</text>
+<text x="35" y="86" font-size="18" fill="#53697b" font-weight="400">每个 token 从 BF16 开始。请求首次超过阈值后，从下一层开始使用 W4A4，直到本 token 完成。</text>
+<rect id="first" x="35" y="184" width="176" height="88" rx="12" stroke="#2753a1" stroke-width="1.6" fill="#edf3ff"/>
+<text x="123.0" y="220" font-size="19" font-weight="700" text-anchor="middle" fill="#2753a1">BF16 首层</text>
+<text x="123.0" y="248" font-size="15" font-weight="400" text-anchor="middle" fill="#2753a1">读取当前 token</text>
+<rect id="gate" x="257" y="184" width="211" height="88" rx="12" stroke="#132f47" stroke-width="1.6" fill="#f2f6fa"/>
+<text x="362.5" y="220" font-size="19" font-weight="700" text-anchor="middle" fill="#132f47">更新退出深度</text>
+<text x="362.5" y="248" font-size="15" font-weight="400" text-anchor="middle" fill="#132f47">只判定未退出的行</text>
+<rect id="high" x="538" y="124" width="224" height="88" rx="12" stroke="#2753a1" stroke-width="1.6" fill="#edf3ff"/>
+<text x="650.0" y="160" font-size="19" font-weight="700" text-anchor="middle" fill="#2753a1">BF16 就绪队列</text>
+<text x="650.0" y="188" font-size="15" font-weight="400" text-anchor="middle" fill="#2753a1">仍需高精度的请求</text>
+<rect id="low" x="538" y="244" width="224" height="88" rx="12" stroke="#007963" stroke-width="1.6" fill="#e8f8f2"/>
+<text x="650.0" y="280" font-size="19" font-weight="700" text-anchor="middle" fill="#007963">W4A4 就绪队列</text>
+<text x="650.0" y="308" font-size="15" font-weight="400" text-anchor="middle" fill="#007963">已退出与刚退出的请求</text>
+<rect id="dispatch" x="828" y="184" width="206" height="88" rx="12" stroke="#132f47" stroke-width="1.6" fill="#f2f6fa"/>
+<text x="931.0" y="220" font-size="19" font-weight="700" text-anchor="middle" fill="#132f47">执行下一层</text>
+<text x="931.0" y="248" font-size="15" font-weight="400" text-anchor="middle" fill="#132f47">按两队行数分配计算块</text>
+<rect id="check" x="1080" y="184" width="205" height="88" rx="12" stroke="#132f47" stroke-width="1.6" fill="#f2f6fa"/>
+<text x="1182.5" y="220" font-size="19" font-weight="700" text-anchor="middle" fill="#132f47">检查进度</text>
+<text x="1182.5" y="248" font-size="15" font-weight="400" text-anchor="middle" fill="#132f47">按原行号写回 KV</text>
+<rect id="tail" x="780" y="436" width="254" height="88" rx="12" stroke="#007963" stroke-width="1.6" fill="#e8f8f2"/>
+<text x="907.0" y="472" font-size="19" font-weight="700" text-anchor="middle" fill="#007963">连续执行 W4A4</text>
+<text x="907.0" y="500" font-size="15" font-weight="400" text-anchor="middle" fill="#007963">跳过剩余门控，共享权重</text>
+<rect id="done" x="257" y="436" width="211" height="88" rx="12" stroke="#995513" stroke-width="1.6" fill="#fef5e7"/>
+<text x="362.5" y="472" font-size="19" font-weight="700" text-anchor="middle" fill="#995513">输出与采样</text>
+<text x="362.5" y="500" font-size="15" font-weight="400" text-anchor="middle" fill="#995513">下一 token 重置门控</text>
+<path id="first-to-gate" d="M211,228.0 L257,228.0" stroke="#53697b" stroke-width="2" fill="none" marker-end="url(#m53697b)"/>
+<path id="gate-to-high" d="M468,206.0 L501,206 L501,168 L538,168.0" stroke="#2753a1" stroke-width="2" fill="none" marker-end="url(#m2753a1)"/>
+<path id="gate-to-low" d="M468,250.0 L501,250 L501,288 L538,288.0" stroke="#007963" stroke-width="2" fill="none" marker-end="url(#m007963)"/>
+<path id="high-to-dispatch" d="M762,168.0 L795,168 L795,206 L828,206.0" stroke="#2753a1" stroke-width="2" fill="none" marker-end="url(#m2753a1)"/>
+<path id="low-to-dispatch" d="M762,288.0 L795,288 L795,250 L828,250.0" stroke="#007963" stroke-width="2" fill="none" marker-end="url(#m007963)"/>
+<path id="dispatch-to-check" d="M1034,228.0 L1080,228.0" stroke="#53697b" stroke-width="2" fill="none" marker-end="url(#m53697b)"/>
+<path id="check-to-gate" d="M1121.0,272 L1121,367 L362.5,367 L362.5,272" stroke="#53697b" stroke-width="2" fill="none" marker-end="url(#m53697b)"/>
+<path id="check-to-tail" d="M1182.5,272 L1182.5,480 L1034,480.0" stroke="#007963" stroke-width="2" fill="none" marker-end="url(#m007963)"/>
+<path id="tail-to-done" d="M780,480.0 L468,480.0" stroke="#007963" stroke-width="2" fill="none" marker-end="url(#m007963)"/>
+<path id="check-to-done" d="M1252.2,272 L1252.2,556 L362.5,556 L362.5,524" stroke="#995513" stroke-width="2" fill="none" marker-end="url(#m995513)"/>
+<text x="538" y="357" font-size="16" fill="#53697b" font-weight="400">仍需判定或尚未到检查点</text>
+<text x="1054" y="464" font-size="16" fill="#007963" font-weight="400">BF16 队列已空</text>
+<text x="626" y="546" font-size="16" fill="#995513" font-weight="400">已完成第 16 层</text>
+</svg>

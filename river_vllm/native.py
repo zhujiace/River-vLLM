@@ -87,7 +87,12 @@ class NativeGraphRiverRunner(RiverModelRunner):
                 elif layout == "hetero":
                     from .row_decode import RowDecode
 
-                    decoder_class = RowDecode
+                    if getattr(body.config, "river_queue_policy", "off") != "off":
+                        from .queue_decode import QueueDecode
+
+                        decoder_class = QueueDecode
+                    else:
+                        decoder_class = RowDecode
                 else:
                     from .ifelse import IfElseDecode
 

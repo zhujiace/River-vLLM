@@ -1,4 +1,4 @@
-// A CUDA 12.9 capture bridge for one conditional node with two bodies.
+// CUDA capture bridge for binary and five-way conditional nodes.
 #include <ATen/core/CachingHostAllocator.h>
 #include <ATen/cuda/CUDAGraph.h>
 #include <c10/cuda/CUDAAllocatorConfig.h>
@@ -133,6 +133,31 @@ class Capture {
     capture_body(params.conditional.phGraph_out[1], else_body);
   }
 
+  void capture_switch(cudaGraphConditionalHandle handle, const pybind11::function& high,
+                      const pybind11::function& mixed, const pybind11::function& low,
+                      const pybind11::function& few_low, const pybind11::function& few_high) const {
+#if CUDART_VERSION >= 12090
+    const auto info = current_capture();
+    TORCH_CHECK(!closed_ && active_->contains(info.id), "A bridge capture is required");
+    cudaGraphNodeParams params{};
+    params.type = cudaGraphNodeTypeConditional;
+    params.conditional.handle = handle;
+    params.conditional.type = cudaGraphCondTypeSwitch;
+    params.conditional.size = 5;
+    cudaGraphNode_t node;
+    C10_CUDA_CHECK(cudaGraphAddNode_v2(&node, info.graph, info.dependencies, info.edges, info.count, &params));
+    C10_CUDA_CHECK(cudaStreamUpdateCaptureDependencies_v2(
+        c10::cuda::getCurrentCUDAStream(), &node, nullptr, 1, cudaStreamSetCaptureDependencies));
+    capture_body(params.conditional.phGraph_out[0], high);
+    capture_body(params.conditional.phGraph_out[1], mixed);
+    capture_body(params.conditional.phGraph_out[2], low);
+    capture_body(params.conditional.phGraph_out[3], few_low);
+    capture_body(params.conditional.phGraph_out[4], few_high);
+#else
+    TORCH_CHECK(false, "W4A4 queue capture requires CUDA Toolkit 12.9 or newer");
+#endif
+  }
+
  private:
   void replace_filter(std::function<bool(cudaStream_t)> filter) {
     auto* host = at::getHostAllocator(at::kCUDA);
@@ -186,5 +211,6 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
       .def("new_handle", &Capture::new_handle)
       .def("set_handle", &Capture::set_handle)
       .def("capture_if_else", &Capture::capture_if_else)
+      .def("capture_switch", &Capture::capture_switch)
       .def("close", &Capture::close);
 }

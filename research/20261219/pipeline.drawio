@@ -1,0 +1,114 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="drawio" version="26.0.0">
+  <diagram name="逐请求动态解码" id="queue">
+    <mxGraphModel grid="1" pageWidth="1320" pageHeight="590">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" vertex="1" value="逐请求解码时，两个精度队列怎样协作？" style="text;align=left;fontSize=30;fontColor=#132f47;fontStyle=1;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="34" y="19" width="1200" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" vertex="1" value="每个 token 从 BF16 开始。请求首次超过阈值后，从下一层开始使用 W4A4，直到本 token 完成。" style="text;align=left;fontSize=18;fontColor=#53697b;fontStyle=0;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="35" y="68" width="1200" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="first" parent="1" vertex="1" value="&lt;b&gt;BF16 首层&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px&quot;&gt;读取当前 token&lt;/span&gt;" style="rounded=1;arcSize=14;align=center;verticalAlign=middle;fillColor=#edf3ff;strokeColor=#2753a1;fontColor=#2753a1;strokeWidth=1.5;fontSize=19;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="35" y="184" width="176" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="gate" parent="1" vertex="1" value="&lt;b&gt;更新退出深度&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px&quot;&gt;只判定未退出的行&lt;/span&gt;" style="rounded=1;arcSize=14;align=center;verticalAlign=middle;fillColor=#f2f6fa;strokeColor=#132f47;fontColor=#132f47;strokeWidth=1.5;fontSize=19;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="257" y="184" width="211" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="high" parent="1" vertex="1" value="&lt;b&gt;BF16 就绪队列&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px&quot;&gt;仍需高精度的请求&lt;/span&gt;" style="rounded=1;arcSize=14;align=center;verticalAlign=middle;fillColor=#edf3ff;strokeColor=#2753a1;fontColor=#2753a1;strokeWidth=1.5;fontSize=19;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="538" y="124" width="224" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="low" parent="1" vertex="1" value="&lt;b&gt;W4A4 就绪队列&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px&quot;&gt;已退出与刚退出的请求&lt;/span&gt;" style="rounded=1;arcSize=14;align=center;verticalAlign=middle;fillColor=#e8f8f2;strokeColor=#007963;fontColor=#007963;strokeWidth=1.5;fontSize=19;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="538" y="244" width="224" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="dispatch" parent="1" vertex="1" value="&lt;b&gt;执行下一层&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px&quot;&gt;按两队行数分配计算块&lt;/span&gt;" style="rounded=1;arcSize=14;align=center;verticalAlign=middle;fillColor=#f2f6fa;strokeColor=#132f47;fontColor=#132f47;strokeWidth=1.5;fontSize=19;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="828" y="184" width="206" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="check" parent="1" vertex="1" value="&lt;b&gt;检查进度&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px&quot;&gt;按原行号写回 KV&lt;/span&gt;" style="rounded=1;arcSize=14;align=center;verticalAlign=middle;fillColor=#f2f6fa;strokeColor=#132f47;fontColor=#132f47;strokeWidth=1.5;fontSize=19;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="1080" y="184" width="205" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="tail" parent="1" vertex="1" value="&lt;b&gt;连续执行 W4A4&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px&quot;&gt;跳过剩余门控，共享权重&lt;/span&gt;" style="rounded=1;arcSize=14;align=center;verticalAlign=middle;fillColor=#e8f8f2;strokeColor=#007963;fontColor=#007963;strokeWidth=1.5;fontSize=19;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="780" y="436" width="254" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="done" parent="1" vertex="1" value="&lt;b&gt;输出与采样&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:15px&quot;&gt;下一 token 重置门控&lt;/span&gt;" style="rounded=1;arcSize=14;align=center;verticalAlign=middle;fillColor=#fef5e7;strokeColor=#995513;fontColor=#995513;strokeWidth=1.5;fontSize=19;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="257" y="436" width="211" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="first-to-gate" source="first" target="gate" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=block;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#53697b;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="gate-to-high" source="gate" target="high" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=block;strokeWidth=2;exitX=1;exitY=0.25;entryX=0;entryY=0.5;strokeColor=#2753a1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="501" y="206" />
+              <mxPoint x="501" y="168" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gate-to-low" source="gate" target="low" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=block;strokeWidth=2;exitX=1;exitY=0.75;entryX=0;entryY=0.5;strokeColor=#007963;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="501" y="250" />
+              <mxPoint x="501" y="288" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="high-to-dispatch" source="high" target="dispatch" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=block;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.25;strokeColor=#2753a1;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="795" y="168" />
+              <mxPoint x="795" y="206" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="low-to-dispatch" source="low" target="dispatch" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=block;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.75;strokeColor=#007963;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="795" y="288" />
+              <mxPoint x="795" y="250" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dispatch-to-check" source="dispatch" target="check" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=block;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#53697b;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="check-to-gate" source="check" target="gate" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=block;strokeWidth=2;exitX=0.2;exitY=1;entryX=0.5;entryY=1;strokeColor=#53697b;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1121" y="367" />
+              <mxPoint x="362.5" y="367" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="check-to-tail" source="check" target="tail" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=block;strokeWidth=2;exitX=0.5;exitY=1;entryX=1;entryY=0.5;strokeColor=#007963;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1182.5" y="480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="tail-to-done" source="tail" target="done" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=block;strokeWidth=2;exitX=0;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#007963;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="check-to-done" source="check" target="done" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;rounded=0;html=1;endArrow=block;strokeWidth=2;exitX=0.84;exitY=1;entryX=0.5;entryY=1;strokeColor=#995513;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1252.2" y="556" />
+              <mxPoint x="362.5" y="556" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="again" parent="1" vertex="1" value="仍需判定或尚未到检查点" style="text;align=left;fontSize=16;fontColor=#53697b;fontStyle=0;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="538" y="341" width="412" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="empty" parent="1" vertex="1" value="BF16 队列已空" style="text;align=left;fontSize=16;fontColor=#007963;fontStyle=0;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="1054" y="448" width="125" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="last" parent="1" vertex="1" value="已完成第 16 层" style="text;align=left;fontSize=16;fontColor=#995513;fontStyle=0;html=1;whiteSpace=wrap;fontFamily=Source Han Sans CN;">
+          <mxGeometry x="626" y="530" width="250" height="24" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

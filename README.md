@@ -2,6 +2,8 @@
 
 River-vLLM 把 River-LLM 的动态精度切换接入 vLLM 0.32 的原生解码 CUDA Graph。当前实现面向 Llama-3.2-1B-Instruct。Prefill 执行完整 BF16 主干。默认路径每个 decode 步根据当前批次选择 BF16 前缀的长度，再执行连续的 GPTQ W4 尾部。vLLM 管理分页 KV、输出头和采样。
 
+[2026-12-19 逐请求 W4A4 与同层队列存档](research/20261219/README.md) 包含解码实测、自然生成质量、队列仿真和可恢复快照。
+
 [2026-12-17 至 18 日研究存档](research/20261218/README.md) 包含退出后的轻量化实验、W4A4 异构核、联合编码、嵌套残差及逐请求退出轨迹。实验实现与默认引擎分开保存。
 
 ## 默认解码策略
@@ -60,6 +62,26 @@ GSM8K 前 256 题以同阈值 B1 串行为质量参照。0.50 两档的宽松与
 ![退出深度、吞吐与后续 token 耗时](docs/tuned-batches.png)
 
 [2026-12-14 初版逐行实现的分轮结果](docs/hetero-measurements.json) · [初版对照图](docs/hetero-comparison.png)
+
+### 实验选项 · BF16 和 W4A4 就绪队列
+
+`--queue-policy tiles` 让同一层内的 BF16 行和 W4A4 行在一个 CUDA 网格内执行。GPU 使用稳定的行索引，混合投影按原行号写回，注意力和 KV 沿用原槽位。BF16 队列清空后，图可以跳过剩余的门控。第 2、3、5、8、11 层后的检查只判断队列是否已空，每个请求的首次过线层仍由当前 token 的余弦相似度决定。
+
+```bash
+python -m river_vllm --model models/river --decode-graph hetero \
+  --queue-policy tiles --threshold 0.60 --capture-sizes 64 --batch-size 64 \
+  --max-tokens 128 --async-scheduling
+
+python tools/measure_exits.py --model models/river --prompts prompts64.json \
+  --decode-graph hetero --queue-policy tiles --threshold 0.60 \
+  --tokens 128 --repeats 3 --async-scheduling
+```
+
+Python 接口使用 `build_llm(model, decode_graph="hetero", capture_sizes=(64,), queue_policy="tiles", threshold=0.60, async_scheduling=True)`。默认 `queue_policy="off"` 保留原有实现。每次只捕获一个容量，选择 64 或 128。不要同时启用 `compact_bf16` 或 `stream_policy`。需 CUDA Toolkit 12.9 的条件图、NVCC、原生 PyTorch CUDA 分配器和本项目的 G128 对称 GPTQ 模型。当前调优和验证环境为单张 RTX 3090、TP1。推理前会重排权重和编译扩展。
+
+- [解码器](river_vllm/queue_decode.py)和[投影核](river_vllm/queue_ops.cu)对图内低精度行按 32 个激活分组仿射量化，使用 INT4 Tensor Core 和浮点尺度。KV、注意力和输出头仍为 BF16。预填充执行全量 BF16。混合预填充和未捕获的 decode 走原有 Eager 回退，低精度路径为 W4A16。
+- `--queue-policy streams` 在少于 16 个低精度行的混合分支试用第二条 CUDA 流。浮点运算次序会变化，可能产生不同的生成结果。同一步内会合后才采样，没有跨 token 等待。
+- 0.60 是测试吞吐的示例阈值。较早切换在小样本中出现更多截断和重复。建议单独核对目标任务质量。上文和后文默认 W4A16 的性能数字不适用于这个实验选项。
 
 ## 与初版 Eager 融合相比
 

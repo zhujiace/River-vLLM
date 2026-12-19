@@ -96,13 +96,16 @@ class RowDecode(LatchedDecode):
                     raise ValueError("The heterogeneous graph requires identical River RMSNorm weights")
         extension()
         compact = getattr(body.config, "river_compact_bf16", False)
-        self.mixed = [None] + [MixedLayer(layer, compact_bf16=compact) for layer in body.layers[1:]]
+        self.mixed = [None] + [self.make_projection(layer, compact) for layer in body.layers[1:]]
         self.row_depths = {}
         self.stream_policy = getattr(body.config, "river_stream_policy", "off")
         self.streams = None
         if self.stream_policy != "off":
             from .streams import DualStream
             self.streams = DualStream(body.embed_tokens.weight.device)
+
+    def make_projection(self, layer, compact):
+        return MixedLayer(layer, compact_bf16=compact)
 
     def warm(self, positions, ids):
         super().warm(positions, ids)

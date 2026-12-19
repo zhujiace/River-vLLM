@@ -76,6 +76,8 @@ def main():
     parser.add_argument('--async-scheduling', action='store_true')
     parser.add_argument('--stream-policy', choices=('off', 'sparse', 'adaptive'), default='off',
                         help='Use stream-local precision queues on hetero B64 or B128')
+    parser.add_argument('--queue-policy', choices=('off', 'tiles', 'streams'), default='off',
+                        help='Use W4A4 ready queues on a single 64- or 128-row hetero graph')
     parser.add_argument('--compact-bf16', action='store_true',
                         help='Use lossless Gate/Up packets for hetero B64 or B128')
     parser.add_argument('--tokens', type=int, default=128)
@@ -96,7 +98,7 @@ def main():
     llm = build_llm(args.model, tokenizer=args.tokenizer, threshold=args.threshold,
                     capture_sizes=(batch,), decode_graph=args.decode_graph,
                     async_scheduling=args.async_scheduling, compact_bf16=args.compact_bf16,
-                    stream_policy=args.stream_policy)
+                    stream_policy=args.stream_policy, queue_policy=args.queue_policy)
 
     def generate(count):
         params = SamplingParams(temperature=0, seed=42, max_tokens=count, ignore_eos=True,
@@ -122,6 +124,7 @@ def main():
     stats = summarize(steps, batch, args.tokens)
     stats.update(mode=args.decode_graph, batch=batch, threshold=args.threshold,
                  compact_bf16=args.compact_bf16, stream_policy=args.stream_policy,
+                 queue_policy=args.queue_policy, decode_tokens_per_second=1000*batch/mean(tpot),
                  tpot_ms=mean(tpot), round_tpot_ms=tpot,
                  ttft_ms=mean(ttft), round_ttft_ms=ttft,
                  async_scheduling=args.async_scheduling, output_tokens_per_request=args.tokens,
