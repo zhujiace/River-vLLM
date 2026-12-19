@@ -4,7 +4,7 @@ River-vLLM 把 River-LLM 的动态精度切换接入 vLLM 0.32 的原生解码 C
 
 [2026-12-19 逐请求动态合批与在线调度](research/20261219-online/README.md) 包含六轮完整实验、同引擎对照、看板和分卷快照。
 
-[B64 逐请求退出方法图与轨迹复核](docs/figures/river-queue/README.md) 展示 6,144 个在途请求、阈值 0.7 下的分流、队列选批与 W4A4 合流，附论文矢量图和可编辑源文件。
+[逐请求退出方法图](docs/figures/river-queue/README.md) 展示 BF16 主干分流、按退出深度排队和 W4A4 尾部合批。附[英文论文图](docs/figures/river-queue/overview.pdf)、[中文分步演示](docs/figures/river-queue/walkthrough.html)和 B64 实测轨迹。
 
 [2026-12-19 逐请求 W4A4 与同层队列存档](research/20261219/README.md) 包含解码实测、自然生成质量、队列仿真和可恢复快照。
 

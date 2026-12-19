@@ -1,16 +1,40 @@
 # 用退出深度重组解码批次
 
+[中文分步演示](walkthrough.html) · [英文论文图 PDF](overview.pdf) · [英文 SVG](overview.svg) · [英文 PNG](overview.png) · [英文 draw.io](overview.drawio)
+
+[中文 PDF](overview-zh.pdf) · [中文 SVG](overview-zh.svg) · [中文 PNG](overview-zh.png) · [中文 draw.io](overview-zh.drawio)
+
+![逐请求解码示意。来自不同批次的 A、D 先退出主干，B 多执行一层 BF16 后再与它们合批。](overview-zh.svg)
+
+**读图顺序**　沿蓝色箭头看主干如何重新合批，再从橙色队列沿绿色箭头看尾部如何恢复计算。每行表示模型深度。主干和尾部先后执行。字母标识请求，圆形和方形标识它们的原始输入批次，框内竖线分隔计算批次。
+
+- **分流**　A 和 D 来自不同输入批次，在同一层通过门控，一起排队。B、C、E、F 重新合批后继续执行 BF16。
+- **等待**　B 多算一层 BF16 才进入队列。C、E、F 在更深一层退出。本轮 BF16 工作全部完成后，调度器按退出深度选择要恢复的请求。
+- **合流**　A 和 D 先用 W4A4 算完 B 已经做过的那一层。此时它们与 B 的下一层相同，便能一起继续。C、E、F 组成另一个尾部批次。每个请求只执行一次每个模型层。
+- **回流**　采样后，未结束的请求保留各自的 KV 缓存。每枚新 token 从 BF16 主干开始，重新决定切换位置。
+
+图中请求组合用于说明流程。实际批次和退出层随门控结果变化。将 [walkthrough.html](walkthrough.html) 保存到本地并用浏览器打开，可按步骤查看，也可点击任意字母单独跟踪请求。
+
+**实际执行顺序**　策略 28 中，单轮可以包含多个原始输入批次。BF16 每层有自己的待执行队列，另外按退出深度维护 W4A4 等待队列。以 B32、P96 为示意，若第一组在第 1 层退出 5 行，其余 27 行先等待进入第 2 层。第二组再退出 10 行，第 2 层的 BF16 队列就有 49 行。调度器取出 32 行执行该层，剩余 17 行继续等待。调度器推进第三组输入，并在本轮最后排空各 BF16 层的短批。此时才从退出队列组织 W4A4 批次，逐组完成剩余层与采样。若某个请求始终未通过门控，它完成全部 BF16 层后直接等待采样。整轮输出完成后才从入口推进下一轮 token。具体轮次边界和短批规则见[在线调度接口](../../online.md#按轮次选择主干或尾部)。
+
+**英文图注**　Depth-aligned per-request decoding. Letters identify requests and shapes indicate their original input batches. At each layer, requests that pass the gate enter a queue indexed by exit depth. The remaining requests regroup and continue in BF16. Once the BF16 pass finishes, each queued request resumes at its next layer in W4A4. A and D complete the layer that B already ran in BF16, then all three continue in a shared W4A4 batch. Rows indicate model depth. Each new token starts in BF16 with its request’s KV cache.
+
+## 实测案例与原始轨迹
+
 2026-12-19 · River-vLLM · Llama-3.2-1B-Instruct · RTX 3090 · B64 · 6,144 个在途槽位 · 阈值 0.7
 
-[论文矢量 PDF](overview.pdf) · [SVG](overview.svg) · [高清 PNG](overview.png) · [可编辑 draw.io](overview.drawio) · [轨迹摘要](trace.json) · [原始结果存档](../../../research/20261219-online/README.md)
+[实测图 PDF](trace-overview.pdf) · [SVG](trace-overview.svg) · [PNG](trace-overview.png) · [可编辑 draw.io](trace-overview.drawio) · [轨迹摘要](trace.json) · [原始结果存档](../../../research/20261219-online/README.md)
 
-在同一个 vLLM V2 worker 上，每枚 token 独立选择 BF16 前缀长度。调度器允许原输入批次拆开，再从整个请求池中拼出同精度的计算批次。相对同阈值共同退出，**平均 TPOT 从 434.36 降至 384.62 ms，下降 11.45%**。平均 BF16 层数从 8.582 降至 3.146。每枚 token 仍完整执行 16 层。
+在同一个 vLLM V2 worker 上，相对同阈值共同退出，平均 TPOT 从 434.36 降至 384.62 ms，下降 11.45%。平均 BF16 层数从 8.582 降至 3.146。每枚 token 仍完整执行 16 层。
 
-![第 8 步的 BF16 分流、按退出深度重组和 W4A4 合流](overview.svg)
+<details>
+<summary>查看第 8 个解码步的实际队列组成</summary>
 
-**建议英文图注**　Depth-aligned per-request decoding. (a) Each token follows the BF16 prefix until its first gate crossing at depth d. (b) The scheduler concatenates queue lengths in depth order, selects the 64-row block containing the oldest queue head, and pops the indicated number of rows from each FIFO. (c) Rows resume at layer d + 1. In the second output batch of decode step 8, 38 rows run layer 3 in W4A4 and join 26 rows that already completed that layer in BF16. All 64 then share the W4A4 suffix through layer 16. Counts denote valid rows. The layer axis and unselected queue spans are schematic.
+![第 8 步的 BF16 分流、按退出深度重组和 W4A4 合流](trace-overview.svg)
 
-建议按约 180 mm 双栏通栏排版。图中的数字来自一次真实执行，蓝色表示已执行的 BF16 前缀，橙色表示排队，绿色表示 W4A4 尾部。面板 (c) 按请求展示已完成的层，横轴表示模型层号。调度器先推进本轮 BF16，再运行 W4A4。图中同列的两种颜色不表示同时执行两种精度。
+图中给出有效行数，选中区间外的队列长度经过压缩。面板 (c) 的横轴表示模型层号。调度器先推进本轮 BF16，再运行 W4A4。
+
+</details>
 
 ## 1　一次解码的边界
 
