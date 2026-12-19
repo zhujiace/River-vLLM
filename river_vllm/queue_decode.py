@@ -69,7 +69,7 @@ def repack(q, s, k, n):
 class Projection:
     """Shared striped BF16 and GPTQ layouts for all dispatch sizes."""
 
-    def __init__(self, high, low):
+    def __init__(self, high, low, *, tail_only=False):
         w = high.weight
         n, k = w.shape
         if (
@@ -87,7 +87,9 @@ class Projection:
         def stripe(t):
             return t.view(n // 256, 16, t.shape[1], -1).transpose(1, 2).contiguous()
 
-        self.high = stripe(pack_weights(w, low.qweight)[0])
+        # An exclusive online worker runs the trunk with the native BF16
+        # weights. Its low-precision graph never consumes a second BF16 layout.
+        self.high = None if tail_only else stripe(pack_weights(w, low.qweight)[0])
         q, scale = repack(low.qweight, low.scales, k, n)
         self.low = stripe(q)
         self.scale = scale.view(k // 128, n // 256, 256).transpose(0, 1).contiguous()
@@ -98,18 +100,24 @@ class Projection:
             x.shape != (b, k * (1 + int(gated)))
             or x.dtype != torch.bfloat16
             or not x.is_contiguous()
-            or b not in ((16, 64, 128) if tail else (64, 128))
+            or b not in ((16, 32, 48, 64, 96, 128, 192, 256, 512) if tail else (64, 128))
         ):
             raise ValueError("Unsupported INT4 queue activation")
-        tuning = TUNING[k, n, max(64, b)]
+        tuning = TUNING[k, n, 64 if b <= 64 else 128]
         if tail:
             family = 1
             warps, code = tuning[0]
-            if b == 16:
+            if b % (16 * (code // 10)):
                 code = 10 + code % 10
+            # Short homogeneous queues on SM86 need more independent CTAs.
+            # Keep the warp reduction order and all mixed paths unchanged.
+            if (b in (32, 96) and n == 2048) or (b == 48 and n == 3072):
+                code = 12
             fn = self.lib.queue_tail
             hi = rows = counts = None
         else:
+            if self.high is None:
+                raise ValueError("A tail-only projection cannot execute mixed rows")
             branch = 2 if getattr(plan, "small", False) else 3 if getattr(plan, "late", False) else 1
             family, warps, code = tuning[branch]
             fn = self.lib.queue_mixed
@@ -139,13 +147,13 @@ class Projection:
 
 
 class QueueLayer:
-    def __init__(self, layer):
+    def __init__(self, layer, *, tail_only=False):
         self.layer = layer
         a, q = layer.self_attn, layer.quant_attn
-        self.qkv = Projection(a.qkv_proj, q.qkv_proj)
-        self.o = Projection(a.o_proj, q.o_proj)
-        self.gate_up = Projection(layer.mlp.gate_up_proj, layer.quant_mlp.gate_up_proj)
-        self.down = Projection(layer.mlp.down_proj, layer.quant_mlp.down_proj)
+        self.qkv = Projection(a.qkv_proj, q.qkv_proj, tail_only=tail_only)
+        self.o = Projection(a.o_proj, q.o_proj, tail_only=tail_only)
+        self.gate_up = Projection(layer.mlp.gate_up_proj, layer.quant_mlp.gate_up_proj, tail_only=tail_only)
+        self.down = Projection(layer.mlp.down_proj, layer.quant_mlp.down_proj, tail_only=tail_only)
 
     def __call__(self, positions, hidden, residual, plan=None, *, tail=False, out=None):
         layer = self.layer

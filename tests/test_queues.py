@@ -32,16 +32,23 @@ class QueueTests(unittest.TestCase):
         scales = torch.randint(1, 5, (k//128, n), **args).bfloat16() / 8
         dense = torch.stack([(raw >> (4*j)) & 15 for j in range(8)], 1).reshape(k, n)
         dense = (dense.float() - 8) * scales.repeat_interleave(128, dim=0)
-        op = Projection(SimpleNamespace(weight=w), SimpleNamespace(
-            qweight=q, scales=marlin_permute_scales(scales, k, n, 128)))
-        for b in (64, 128):
+        low = SimpleNamespace(qweight=q, scales=marlin_permute_scales(scales, k, n, 128))
+        op = Projection(SimpleNamespace(weight=w), low)
+        tail = Projection(SimpleNamespace(weight=w), low, tail_only=True)
+        self.assertIsNone(tail.high)
+        for b in (16, 32, 48, 64, 96, 128, 192, 256, 512):
             # Exact affine grid including both endpoints, zero and signed overflow.
             x = torch.randint(0, 16, (b, k), **args).bfloat16()
             x[:, ::32], x[:, 1::32] = 0., 15.
             x -= (torch.arange(b, device="cuda") % 16)[:, None].bfloat16()
             a, z = x.float() @ w.float().T, x.float() @ dense
             torch.testing.assert_close(op(x, None, True), z.bfloat16(), rtol=0, atol=0)
+            torch.testing.assert_close(tail(x, None, True), z.bfloat16(), rtol=0, atol=0)
+            if b not in (64, 128):
+                continue  # Auxiliary shapes only support homogeneous W4A4.
             plan = Plan(torch.arange(b, device="cuda"))
+            with self.assertRaisesRegex(ValueError, "tail-only"):
+                tail(x, plan, False)
             for high in (1, 8, 15, 16, b//2, b-16, b-9, b-8, b-1):
                 mask = torch.randperm(b, **args) < high
                 plan.update((~mask).bfloat16(), .5, 1)

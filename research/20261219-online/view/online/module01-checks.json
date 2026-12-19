@@ -1,0 +1,20 @@
+{
+  "full": {
+    "requests": 2560,
+    "same_tokens_and_depth": 40910,
+    "host_feedback_tokens": 13779,
+    "first_round_eos": 5
+  },
+  "common": {
+    "requests": 2560,
+    "same_tokens_and_depth": 40844,
+    "host_feedback_tokens": 13779,
+    "first_round_eos": 6
+  },
+  "pool": {
+    "requests": 2560,
+    "same_tokens_and_depth": 40764,
+    "host_feedback_tokens": 13779,
+    "first_round_eos": 12
+  }
+}

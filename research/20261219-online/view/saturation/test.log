@@ -1,0 +1,14 @@
+test_bad_wait_or_mixed_completion_is_rejected (test_queue.ValidateQueueAudit.test_bad_wait_or_mixed_completion_is_rejected) ... ok
+test_early_or_missing_dequeue_is_rejected (test_queue.ValidateQueueAudit.test_early_or_missing_dequeue_is_rejected) ... ok
+test_exact_start_waits_for_the_next_wave_and_drains (test_queue.ValidateQueueAudit.test_exact_start_waits_for_the_next_wave_and_drains) ... ok
+test_full_depth_and_early_row_can_share_sampling (test_queue.ValidateQueueAudit.test_full_depth_and_early_row_can_share_sampling) ... ok
+test_second_token_returns_to_the_first_layer (test_queue.ValidateQueueAudit.test_second_token_returns_to_the_first_layer) ... ok
+test_full_depth_has_no_light_calls (test_saturation.QueueMeasurementTests.test_full_depth_has_no_light_calls) ... ok
+test_partial_queues_merge_only_at_same_generation_step (test_saturation.QueueMeasurementTests.test_partial_queues_merge_only_at_same_generation_step) ... ok
+test_rejects_invalid_depth_and_ragged_cohort (test_saturation.QueueMeasurementTests.test_rejects_invalid_depth_and_ragged_cohort) ... ok
+test_steady_window_excludes_both_edges_and_keeps_wait (test_saturation.QueueMeasurementTests.test_steady_window_excludes_both_edges_and_keeps_wait) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK

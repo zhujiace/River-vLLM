@@ -1,0 +1,27 @@
+profile01 instrumented cases 15
+profile02 instrumented cases 14
+sources, process isolation, assets, tests and wheel verified
+root01 root01 15 26 294912
+quick02 quick02 15 26 393216
+retain01 retain01 26 27 196608
+loop01 loop01 27 28 196608
+scale01 supply64 15 28 1376256
+scale01 supply128 15 28 1376256
+wide01 edges01 15 28 1572864
+prior online history closed02 1179621
+prior online history closed03 1703902
+grace control history 262139
+closed01 26 cases 2 + audit 3407804.0 measured tokens excluding audit
+edges01 18 cases 2 + audit 2359296.0 measured tokens excluding audit
+grace01 10 cases 2 + audit 1310694.0 measured tokens excluding audit
+loop01 14 cases 2 + audit 458752.0 measured tokens excluding audit
+margin01 6 cases 2 + audit 1572832.0 measured tokens excluding audit
+margin02 3 cases 2 + audit 1179620.0 measured tokens excluding audit
+quick02 8 cases 2 + audit 1048576.0 measured tokens excluding audit
+ready01 12 cases 2 + audit 393216.0 measured tokens excluding audit
+ready02 12 cases 2 + audit 1572864.0 measured tokens excluding audit
+retain01 14 cases 2 + audit 458752.0 measured tokens excluding audit
+root01 21 cases 2 + audit 688128.0 measured tokens excluding audit
+supply128 18 cases 2 + audit 2064384.0 measured tokens excluding audit
+supply64 18 cases 2 + audit 2064384.0 measured tokens excluding audit
+97 paired cases

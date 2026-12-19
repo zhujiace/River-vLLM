@@ -1,0 +1,18 @@
+full-64 {'status': 'complete', 'active_compute_pids': ['3035893']}
+full-128 {'status': 'complete', 'active_compute_pids': ['3035261']}
+common-64-65 {'status': 'complete', 'active_compute_pids': ['3036755']}
+common-64-70 {'status': 'complete', 'active_compute_pids': ['3035554']}
+common-64-80 {'status': 'complete', 'active_compute_pids': ['3038594']}
+common-128-65 {'status': 'complete', 'active_compute_pids': ['3036189']}
+common-128-70 {'status': 'complete', 'active_compute_pids': ['3034773']}
+common-128-80 {'status': 'complete', 'active_compute_pids': ['3037404']}
+smoke02 {'status': 'complete', 'active_compute_pids': ['3037095'], 'cases': 5, 'timed_repeats': 1, 'steps': 12, 'wall_overhead_max_pct': 0.07192018557119628}
+search01 {'status': 'complete', 'active_compute_pids': ['3037720'], 'cases': 42, 'timed_repeats': 1, 'steps': 40, 'wall_overhead_max_pct': 0.00929276858482276}
+unique01 {'status': 'launcher error after data export', 'active_compute_pids': ['3038939'], 'clients': 512, 'pages': 3873, 'cases': 44, 'timed_repeats': 1, 'steps': 40, 'wall_overhead_max_pct': 0.050148161545960426}
+fair01 {'status': 'complete', 'active_compute_pids': ['3039656'], 'clients': 512, 'pages': 3607, 'cases': 34, 'timed_repeats': 1, 'steps': 32, 'wall_overhead_max_pct': 0.015952082687186373}
+broad01 {'status': 'complete', 'active_compute_pids': ['3040577'], 'clients': 512, 'pages': 3873, 'cases': 6, 'timed_repeats': 1, 'steps': 40, 'wall_overhead_max_pct': 0.015006976943757867}
+pressure01 {'status': 'complete', 'active_compute_pids': ['3041195'], 'clients': 1024, 'pages': 7531, 'cases': 44, 'timed_repeats': 1, 'steps': 36, 'wall_overhead_max_pct': 0.014492908650671994}
+extended01 {'status': 'complete', 'active_compute_pids': ['3042248'], 'clients': 1024, 'pages': 6745, 'cases': 49, 'timed_repeats': 1, 'steps': 24, 'wall_overhead_max_pct': 0.07491057936333023}
+formal01 {'status': 'complete', 'active_compute_pids': ['3042986'], 'clients': 1024, 'pages': 13340, 'cases': 14, 'timed_repeats': 3, 'steps': 127, 'wall_overhead_max_pct': 0.02013693041611997}
+large02 {'status': 'complete', 'active_compute_pids': ['3045462'], 'clients': 1024, 'pages': 13340, 'cases': 12, 'timed_repeats': 3, 'steps': 127, 'wall_overhead_max_pct': 0.007356432049250974}
+bounds01 {'status': 'complete', 'active_compute_pids': ['3044859'], 'clients': 1024, 'pages': 7270, 'cases': 14, 'timed_repeats': 1, 'steps': 32, 'wall_overhead_max_pct': 0.010514415775827164}

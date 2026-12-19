@@ -1,0 +1,229 @@
+import unittest
+from types import SimpleNamespace
+import numpy as np
+
+from river_vllm.online import LiveDecode, validate_pages
+
+
+class Array(np.ndarray):
+    def copy_(self, x, non_blocking=False):
+        self[:] = x
+
+    def zero_(self):
+        self.fill(0)
+
+    def new_tensor(self, data):
+        return np.array(data)
+
+    def view(self, shape):
+        return np.asarray(self).reshape(shape)
+
+
+def storage(n):
+    return np.zeros(n, dtype=np.int64).view(Array)
+
+
+def bank():
+    stub = SimpleNamespace(
+        pmax=128, steps=40, arrival=storage(128), ctrl=storage(32), launch=storage(321), tail=storage(32)
+    )
+    stub.capture = lambda *args: SimpleNamespace(replay=lambda: None)
+    stub.reset = lambda *args: None
+    return stub
+
+
+class SessionTest(unittest.TestCase):
+    def test_live_dispatch_options(self):
+        for b in (16, 32, 64, 128):
+            for policy in range(4, 29):
+                with self.subTest(batch=b, policy=policy):
+                    with LiveDecode(bank(), batch=b, policy=policy, wait=45) as session:
+                        self.assertEqual(session.batch, b)
+                        self.assertEqual(session.pending, 0)
+        for params in [
+            {"policy": 29}, {"policy": 4.0}, {"wait": 0}, {"wait": 2.5},
+            {"batch": 48}, {"capacity": 129}, {"capacity": 127}, {"threshold": float("nan")},
+            {"pipeline": 0}, {"pipeline": True}, {"pipeline": 9},
+            {"align_refills": 1}, {"align_refills": True},
+            {"align_refills": True, "mode": "common", "policy": 15},
+            {"budget_wait": -1}, {"budget_wait": False}, {"budget_wait": 1001},
+        ]:
+            with self.subTest(options=params), self.assertRaises(ValueError):
+                LiveDecode(bank(), **params)
+
+    def test_separate_graph_only_for_dynamic_pool(self):
+        for policy, label in [(15, "pool"), (26, "aligned"), (27, "retained"), (28, "burst")]:
+            for mode in ("pool", "full", "common"):
+                s, calls = bank(), []
+                s.capture = lambda *args: calls.append(args)
+                s.reset = lambda *args: calls.append(args)
+                with LiveDecode(s, batch=64, threshold=.8, mode=mode, policy=policy):
+                    self.assertEqual(calls[0], (label if mode == "pool" else mode, 64, .8))
+                    self.assertEqual(calls[1][5], policy if mode == "pool" else 0)
+
+    def test_retained_refill_requires_lookahead(self):
+        for policy in (26, 27, 28):
+            s = bank()
+            s.ctrl[16] = 1
+            with LiveDecode(s, batch=64, policy=policy, align_refills=True):
+                self.assertEqual(s.ctrl[16], 0)
+            with self.assertRaises(ValueError):
+                LiveDecode(s, mode="full", policy=policy, align_refills=True)
+
+    def test_no_refill_delay_without_lookahead(self):
+        s = bank()
+        s.ctrl[16] = 1
+        with LiveDecode(s, batch=64, policy=15, align_refills=True):
+            self.assertEqual(s.ctrl[16], 0)
+
+    def test_round_slack_is_only_set_for_selected_sessions(self):
+        for policy in (26, 27, 28):
+            for margin in (0, 1, 8, 63):
+                s = bank()
+                with LiveDecode(s, batch=64, policy=policy, round_slack=margin):
+                    self.assertEqual(s.ctrl[27], margin)
+                    self.assertEqual(s.ctrl[28], s.pmax)
+                    self.assertEqual(s.ctrl[16], 0)
+
+    def test_reject_incompatible_round_slack(self):
+        for margin in (-1, 64, True, 1.0):
+            with self.assertRaises(ValueError):
+                LiveDecode(bank(), batch=64, policy=28, round_slack=margin)
+        for mode, policy in (("pool", 15), ("pool", 25), ("full", 28), ("common", 26)):
+            with self.assertRaises(ValueError):
+                LiveDecode(bank(), batch=64, mode=mode, policy=policy, round_slack=1)
+
+    def test_budget_priority_applies_to_controls_and_pool(self):
+        for mode in ("full", "common", "pool"):
+            s = bank()
+            with LiveDecode(s, mode=mode, batch=64, policy=23, budget_wait=150):
+                self.assertEqual(s.ctrl[12], 278)
+
+    def test_only_full_immutable_prompt_pages_may_be_shared(self):
+        validate_pages([22, 30], [[1, 2, 3], [1, 4, 5]], 16, 6)
+        for table in (
+            [[1, 2, 3], [1, 2, 5]],
+            [[1, 2, 3], [2, 4, 5]],
+            [[1, 2, 3], [4, 1, 5]],
+            [[1, 2, 3], [1, 4, 4]],
+            [[1, 0, 3], [1, 4, 5]],
+            [[1, 2, 6], [1, 4, 5]],
+        ):
+            with self.assertRaises(ValueError):
+                validate_pages([22, 30], table, 16, 6)
+
+    def test_reserve_full_pages_at_aligned_prompt_boundaries(self):
+        validate_pages([16, 16], [[1, 2], [1, 3]], 16, 4)
+        with self.assertRaises(ValueError):
+            validate_pages([16, 16], [[1, 2], [1, 3]], 17, 4)
+
+    def test_atomic_rejection(self):
+        s = bank()
+        with LiveDecode(s, batch=64) as q:
+            for req in [
+                [("a", 0, 3), ("b", 0, 3)],
+                [("a", 0, 3), ("a", 1, 3)],
+                [("a", 0, 2), ("b", 128, 1)],
+                [("a", 1, 41)],
+                [("b", 2, 0)],
+            ]:
+                with self.assertRaises(ValueError):
+                    q.submit(req)
+                self.assertEqual(q.pending, 0)
+                self.assertEqual(s.ctrl[21], 0)
+            with self.assertRaises(RuntimeError):
+                LiveDecode(s, batch=64)
+        with self.assertRaises(RuntimeError):
+            q.step()
+
+    def test_descriptor_publication_wraps_before_advancing_tail(self):
+        s = bank()
+        with LiveDecode(s, batch=64) as q:
+            q.published = 127
+            q.submit([("a", 42, 4), ("b", 7, 9)])
+            self.assertEqual(s.ctrl[21], 129)
+            self.assertEqual(s.arrival[127], (4 << 32) | 42)
+            self.assertEqual(s.arrival[0], (9 << 32) | 7)
+            q.close(discard=True)
+
+    def test_finish_and_reuse(self):
+        s = bank()
+        with LiveDecode(s, batch=64) as q:
+            self.assertEqual(q.step(), [])
+            q.submit([("one", 4, 2), ("two", 3, 5)])
+            s.launch[:11] = [2, 3, 0, 128009, 7, 2, 4, 0, 10, 16, 0]
+            e = q.step()
+            self.assertEqual([i.finish for i in e], ["eos", None])
+            with self.assertRaises(ValueError):
+                q.submit([("dup", 4, 1)])
+            with self.assertRaises(RuntimeError):
+                q.close()
+            q.submit([("again", 3, 1)])
+            s.launch[:11] = [2, 4, 1, 23, 2, 1, 3, 0, 15, 11, 1]
+            self.assertEqual([x.request_id for x in q.step()], ["one", "again"])
+            self.assertEqual(q.pending, 0)
+
+    def test_order_and_reuse_with_lookahead(self):
+        class Frame(Array):
+            def copy_(self, data, non_blocking=False):
+                assert non_blocking
+                self[:] = data
+
+        class Done:
+            def __init__(self):
+                self.waited = False
+
+            def record(self):
+                self.waited = False
+
+            def synchronize(self):
+                self.waited = True
+
+        s = bank()
+        with LiveDecode(s, batch=64) as q:
+            # Exercise the event ordering without a graphics driver.
+            q.pipeline = 2
+            q._free.extend((np.zeros(321, dtype=np.int64).view(Frame), Done()) for _ in range(2))
+            packets = iter([[1, 0, 0, 55, 2, 0], [1, 0, 1, 128009, 4, 2], [0],
+                            [1, 0, 0, 100, 1, 1], [0]])
+
+            def replay():
+                packet = next(packets)
+                s.launch[:len(packet)] = packet
+
+            q.graph.replay = replay
+            q.submit([("first", 0, 4)])
+            self.assertEqual(q.step()[0].token, 55)
+            self.assertEqual(len(q._flight), 1)
+            self.assertEqual(q.step()[0].finish, "eos")
+            self.assertFalse(q._flight)
+            self.assertTrue(all(done.waited for _, done in q._free))
+            q.submit([("next", 0, 1)])
+            self.assertEqual(q.step()[0].token, 100)
+            self.assertEqual(q.pending, 0)
+
+    def test_wrap_and_generation(self):
+        s = bank()
+        with LiveDecode(s, batch=64) as q:
+            for j in range(3):
+                q.submit([(i, i, 1) for i in range(50)])
+                for i in range(50):
+                    self.assertEqual(s.arrival[(j * 50 + i) % 128], (1 << 32) + i)
+                s.launch[0] = 50
+                for i in range(50):
+                    s.launch[1 + 5 * i : 6 + 5 * i] = [i, 0, 42, 3, 1]
+                self.assertEqual(len(q.step()), 50)
+            self.assertEqual(s.ctrl[21], 150)
+
+    def test_reject_unexpected_eos_when_disabled(self):
+        s = bank()
+        q = LiveDecode(s, batch=64, stop_eos=False)
+        q.submit([(1, 5, 2)])
+        s.launch[:6] = [1, 5, 0, 128001, 1, 2]
+        with self.assertRaises(RuntimeError):
+            q.step()
+        q.close(discard=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

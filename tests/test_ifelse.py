@@ -58,6 +58,28 @@ class IfElseTest(unittest.TestCase):
     def setUpClass(cls):
         load_extension()
 
+    def test_device_loop_stops_and_restarts_on_next_replay(self):
+        pool = torch.cuda.graph_pool_handle()
+        graph = torch.cuda.CUDAGraph()
+        remaining = torch.zeros((), dtype=torch.int32, device="cuda")
+        output = torch.zeros_like(remaining)
+        with torch.cuda.graph(graph, pool=pool), conditional_capture(pool) as dispatch:
+            handle = dispatch.new_handle()
+            dispatch.set_handle(handle, remaining.gt(0))
+
+            def iteration():
+                output.add_(1)
+                remaining.sub_(1)
+                dispatch.set_handle(handle, remaining.gt(0))
+
+            dispatch.capture_while(handle, iteration)
+        for count in (0, 4, 1, 0, 8):
+            remaining.fill_(count)
+            output.zero_()
+            graph.replay()
+            self.assertEqual(output.item(), count)
+            self.assertEqual(remaining.item(), 0)
+
     def test_nested_device_branches_and_parent_join(self):
         from cuda.bindings import driver as cuda
 

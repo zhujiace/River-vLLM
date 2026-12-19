@@ -1,4 +1,4 @@
-// CUDA capture bridge for binary and five-way conditional nodes.
+// CUDA capture bridge for binary and multi-way conditional nodes.
 #include <ATen/core/CachingHostAllocator.h>
 #include <ATen/cuda/CUDAGraph.h>
 #include <c10/cuda/CUDAAllocatorConfig.h>
@@ -96,6 +96,10 @@ class Capture {
     });
   }
 
+  // Separate capture depths may overlap, sibling branches cannot. Limit
+  // stream-local scratch allocation in large online decoder graphs.
+  void reuse_sibling_streams() { reuse_streams_ = true; }
+
   void close() {
     if (!closed_) {
       TORCH_CHECK(current_capture().id == root_, "Close the bridge on the root capture stream");
@@ -133,9 +137,22 @@ class Capture {
     capture_body(params.conditional.phGraph_out[1], else_body);
   }
 
-  void capture_switch(cudaGraphConditionalHandle handle, const pybind11::function& high,
-                      const pybind11::function& mixed, const pybind11::function& low,
-                      const pybind11::function& few_low, const pybind11::function& few_high) const {
+  void capture_while(cudaGraphConditionalHandle handle, const pybind11::function& body) const {
+    const auto info = current_capture();
+    TORCH_CHECK(!closed_ && active_->contains(info.id), "A bridge capture is required");
+    cudaGraphNodeParams params{};
+    params.type = cudaGraphNodeTypeConditional;
+    params.conditional.handle = handle;
+    params.conditional.type = cudaGraphCondTypeWhile;
+    params.conditional.size = 1;
+    cudaGraphNode_t node;
+    C10_CUDA_CHECK(cudaGraphAddNode_v2(&node, info.graph, info.dependencies, info.edges, info.count, &params));
+    C10_CUDA_CHECK(cudaStreamUpdateCaptureDependencies_v2(
+        c10::cuda::getCurrentCUDAStream(), &node, nullptr, 1, cudaStreamSetCaptureDependencies));
+    capture_body(params.conditional.phGraph_out[0], body);
+  }
+
+  void capture_switch(cudaGraphConditionalHandle handle, const pybind11::args &branches) const {
 #if CUDART_VERSION >= 12090
     const auto info = current_capture();
     TORCH_CHECK(!closed_ && active_->contains(info.id), "A bridge capture is required");
@@ -143,16 +160,16 @@ class Capture {
     params.type = cudaGraphNodeTypeConditional;
     params.conditional.handle = handle;
     params.conditional.type = cudaGraphCondTypeSwitch;
-    params.conditional.size = 5;
+    TORCH_CHECK(branches.size() == 5 || branches.size() == 7 || branches.size() == 9,
+                "Expected five, seven or nine CUDA graph arms");
+    params.conditional.size = static_cast<unsigned int>(branches.size());
     cudaGraphNode_t node;
     C10_CUDA_CHECK(cudaGraphAddNode_v2(&node, info.graph, info.dependencies, info.edges, info.count, &params));
     C10_CUDA_CHECK(cudaStreamUpdateCaptureDependencies_v2(
         c10::cuda::getCurrentCUDAStream(), &node, nullptr, 1, cudaStreamSetCaptureDependencies));
-    capture_body(params.conditional.phGraph_out[0], high);
-    capture_body(params.conditional.phGraph_out[1], mixed);
-    capture_body(params.conditional.phGraph_out[2], low);
-    capture_body(params.conditional.phGraph_out[3], few_low);
-    capture_body(params.conditional.phGraph_out[4], few_high);
+    for (size_t i = 0; i < branches.size(); ++i) {
+      capture_body(params.conditional.phGraph_out[i], branches[i].cast<pybind11::function>());
+    }
 #else
     TORCH_CHECK(false, "W4A4 queue capture requires CUDA Toolkit 12.9 or newer");
 #endif
@@ -173,7 +190,18 @@ class Capture {
   }
 
   void capture_body(cudaGraph_t graph, const pybind11::function& operation) const {
-    ChildStream child;
+    auto current = depth_++;
+    struct Leave {
+      size_t &depth;
+      ~Leave() { --depth; }
+    } leave{depth_};
+    std::unique_ptr<ChildStream> own;
+    if (reuse_streams_) {
+      if (children_.size() == current) children_.push_back(std::make_unique<ChildStream>());
+    } else {
+      own = std::make_unique<ChildStream>();
+    }
+    auto& child = reuse_streams_ ? *children_.at(current) : *own;
     C10_CUDA_CHECK(cudaStreamBeginCaptureToGraph(
         child.value, graph, nullptr, nullptr, 0, cudaStreamCaptureModeGlobal));
     alloc::markCaptureBegin(device_);
@@ -200,6 +228,9 @@ class Capture {
   c10::DeviceIndex device_;
   CaptureId root_;
   std::shared_ptr<CaptureIds> active_;
+  bool reuse_streams_ = false;
+  mutable size_t depth_ = 0;
+  mutable std::vector<std::unique_ptr<ChildStream>> children_;
   bool closed_ = false;
 };
 }  // namespace
@@ -208,9 +239,11 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, module) {
   module.def("check_allocator", &check_allocator);
   pybind11::class_<Capture>(module, "Capture")
       .def(pybind11::init<c10::MempoolId_t>())
+      .def("reuse_sibling_streams", &Capture::reuse_sibling_streams)
       .def("new_handle", &Capture::new_handle)
       .def("set_handle", &Capture::set_handle)
       .def("capture_if_else", &Capture::capture_if_else)
+      .def("capture_while", &Capture::capture_while)
       .def("capture_switch", &Capture::capture_switch)
       .def("close", &Capture::close);
 }

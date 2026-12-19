@@ -1,0 +1,13 @@
+sources, process isolation, assets and wheel verified
+scale01 compact01 368640 matched tokens, depths and issue/completion ticks
+compact01 sparse01 286720 matched tokens, depths and issue/completion ticks
+alignment histories 73
+budget01 56 cases 1 + audit 1434904.0 measured tokens (excluding audit)
+closed02 26 cases 2 + audit 3407786.0 measured tokens (excluding audit)
+closed03 26 cases 2 + audit 3407804.0 measured tokens (excluding audit)
+compact01 26 cases 1 + audit 532480.0 measured tokens (excluding audit)
+pull01 30 cases 1 + audit 768637.0 measured tokens (excluding audit)
+scale01 36 cases 2 + audit 4128768.0 measured tokens (excluding audit)
+sparse01 30 cases 1 + audit 614400.0 measured tokens (excluding audit)
+wide01 18 cases 2 + audit 2359296.0 measured tokens (excluding audit)
+152 paired cases

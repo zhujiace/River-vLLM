@@ -109,18 +109,19 @@ __device__ __forceinline__ void encode(const U *x,int row,int col,int k,U &first
     }
     s=fmaxf(__fdiv_rn(hi-lo,15.f),1e-12f);
     int z=__float2int_rd(__fdiv_rn(-lo,s)+0.5f);
-    first=second=0;
-    // Exact signed decomposition of the affine code. Negate scale for z=0
-    // so the two signed nibbles always suffice even for a positive 15.
+    // For affine u-z, split the two signed IMMA operands as
+    // (u-8)+(8-z). For z=0, (7-u)-7 and -s avoid a signed +8.
+    // PTX packs the two low nibbles and shifts prior pairs up by 8.
+    U packed=0;
     #pragma unroll
-    for(int i=0;i<8;i++){
-        int q=__float2int_rd(__fdiv_rn(vals[i],s)+0.5f);
-        int c=min(15,max(0,q+z))-z;
-        if(!z)c=-c;
-        int a=min(7,max(-8,c));
-        first|=(a&15)<<(4*i);
-        second|=((c-a)&15)<<(4*i);
+    for(int i=7;i>0;i-=2){
+        int a=__float2int_rd(__fdiv_rn(vals[i],s)+0.5f)+z;
+        int b=__float2int_rd(__fdiv_rn(vals[i-1],s)+0.5f)+z;
+        asm("cvt.pack.sat.u4.s32.b32 %0,%1,%2,%3;"
+            : "=r"(packed) : "r"(a),"r"(b),"r"(packed));
     }
+    first=packed^(z?0x88888888u:0x77777777u);
+    second=((z?8-z:-7)&15)*0x11111111u;
     if(!z)s=-s;
 }
 

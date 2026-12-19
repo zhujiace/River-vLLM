@@ -1,0 +1,38 @@
+{
+  "unique01": {
+    "active_compute_pids": [
+      "3062034"
+    ],
+    "configurations": 40,
+    "repeats": 2,
+    "max_pages": "reserved 12967 of 13824 prefix mismatch 0",
+    "start_end": [
+      "2026-12-19T12:47:11+08:00",
+      "0 2026-12-19T12:52:29+08:00"
+    ]
+  },
+  "rolling01": {
+    "active_compute_pids": [
+      "3063772"
+    ],
+    "configurations": 22,
+    "repeats": 2,
+    "max_pages": "13233 / 13824",
+    "start_end": [
+      "2026-12-19T12:52:30+08:00",
+      "0 2026-12-19T12:59:45+08:00"
+    ]
+  },
+  "rolling02": {
+    "active_compute_pids": [
+      "3066127"
+    ],
+    "configurations": 22,
+    "repeats": 2,
+    "max_pages": "13233 / 13824",
+    "start_end": [
+      "2026-12-19T12:59:45+08:00",
+      "0 2026-12-19T13:05:39+08:00"
+    ]
+  }
+}
