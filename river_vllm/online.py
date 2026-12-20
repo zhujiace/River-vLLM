@@ -221,6 +221,19 @@ class LiveDecode:
         return len(self.owners)
 
 
+def shared_prefix_tokens(positions, table):
+    """Count complete 32-token tiles common to every validated prompt."""
+    if not positions:
+        return 0
+    pages = min(positions) // 16
+    for i in range(pages):
+        if any(row[i] != table[0][i] for row in table[1:]):
+            pages = i
+            break
+    # Preserve the original softmax tile boundaries in the private suffix.
+    return pages // 2 * 32
+
+
 def validate_pages(positions, table, steps, page_count):
     """Check every readable page and exclude aliases to future write slots."""
     immutable = set()

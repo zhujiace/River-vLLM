@@ -2,6 +2,8 @@
 
 River-vLLM 把 River-LLM 的动态精度切换接入 vLLM 0.32 的原生解码 CUDA Graph。当前实现面向 Llama-3.2-1B-Instruct。Prefill 执行完整 BF16 主干。默认路径每个 decode 步根据当前批次选择 BF16 前缀的长度，再执行连续的 GPTQ W4 尾部。vLLM 管理分页 KV、输出头和采样。
 
+[2026-12-20 通用 W4A4 执行路径与共享前缀注意力](research/20261220-w4path/README.md) 包含不依赖指定退出层的优化、B64/B128 同引擎对照、独立 KV 页消融和可恢复的原始轨迹。
+
 [2026-12-19 逐请求动态合批与在线调度](research/20261219-online/README.md) 包含六轮完整实验、同引擎对照、看板和分卷快照。
 
 [逐请求退出方法图](docs/figures/river-queue/README.md) 展示 BF16 主干分流、按退出深度排队和 W4A4 尾部合批。附[英文论文图](docs/figures/river-queue/overview.pdf)、[中文分步演示](docs/figures/river-queue/walkthrough.html)和 B64 实测轨迹。

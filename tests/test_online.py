@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 import numpy as np
 
-from river_vllm.online import LiveDecode, validate_pages
+from river_vllm.online import LiveDecode, shared_prefix_tokens, validate_pages
 
 
 class Array(np.ndarray):
@@ -116,6 +116,14 @@ class SessionTest(unittest.TestCase):
         validate_pages([16, 16], [[1, 2], [1, 3]], 16, 4)
         with self.assertRaises(ValueError):
             validate_pages([16, 16], [[1, 2], [1, 3]], 17, 4)
+
+    def test_shared_prefix_stops_at_first_private_page_and_complete_tile(self):
+        rows = [[5, 3, 2, 1, 7], [5, 3, 2, 1, 8], [5, 3, 2, 4, 9]]
+        validate_pages([64, 64, 64], rows, 1, 10)
+        self.assertEqual(shared_prefix_tokens([64, 64], rows[:2]), 64)
+        self.assertEqual(shared_prefix_tokens([64] * 3, rows), 32)
+        self.assertEqual(shared_prefix_tokens([31], rows[:1]), 0)
+        self.assertEqual(shared_prefix_tokens([64, 64], [rows[0], [6, 3, 2, 1, 8]]), 0)
 
     def test_atomic_rejection(self):
         s = bank()

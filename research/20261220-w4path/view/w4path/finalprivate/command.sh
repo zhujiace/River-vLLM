@@ -1,0 +1,1 @@
+POOL_KV=6.75 bash /home/zjc/projects/ee/bench/results/river-vllm-w4path-20261220/station_launch.sh finalprivate fused.py 24 4 \[\[\"pool\"\,256\,64\,70\,256\,28\,100\,\"fixed\"\,0\]\,\[\"pool\"\,256\,128\,70\,256\,28\,100\,\"fixed\"\,0\]\] legacy\,old\,gemm\,both private

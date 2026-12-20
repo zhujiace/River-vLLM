@@ -1,0 +1,9 @@
+finalprivate active GPU processes at sampling ticks [('3386121', 'python')]
+finalprivate paired output positions 61440 observed gate depths [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+final64 active GPU processes at sampling ticks [('3384351', 'python')]
+final64 paired output positions 442368 observed gate depths [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+final128 active GPU processes at sampling ticks [('3385526', 'python')]
+final128 paired output positions 442368 observed gate depths [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+policies02 active GPU processes at sampling ticks [('3385234', 'python')]
+Policy / refill cases 41 runs 82
+pre/post norm fusion, matched positions incl. variable lengths & slot reuse 275988

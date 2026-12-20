@@ -7,7 +7,9 @@ from unittest.mock import patch
 
 import torch
 from torch.utils.cpp_extension import load
+from vllm import envs
 from vllm.forward_context import get_forward_context
+from vllm.model_executor.layers.layernorm import RMSNorm
 from vllm.utils import torch_utils
 
 from . import row_decode
@@ -32,6 +34,8 @@ def prepare():
     for fn in (lib.queue_mixed, lib.queue_tail):
         fn.argtypes = [ct.c_void_p] * 11 + [ct.c_int] * 7
         fn.restype = ct.c_int
+    lib.queue_norm_tail.argtypes = [ct.c_void_p] * 9 + [ct.c_int] * 4 + [ct.c_float]
+    lib.queue_norm_tail.restype = ct.c_int
     lib.launch_route.argtypes = [ct.c_void_p] * 6 + [ct.c_float, ct.c_int, ct.c_uint64, ct.c_int]
     lib.launch_route.restype = ct.c_int
     return bridge, lib
@@ -66,6 +70,15 @@ def repack(q, s, k, n):
     return packed.contiguous(), s.view(-1, 8, 8).transpose(1, 2).contiguous().view_as(s)
 
 
+def _norm_layout(x, residual, weight):
+    return (
+        x.is_cuda and x.dtype == torch.bfloat16 and x.shape == residual.shape
+        and weight.shape == (2048,)
+        and all(t.device == x.device and t.dtype == x.dtype and t.is_contiguous()
+                and t.data_ptr() % 16 == 0 for t in (x, residual, weight))
+    )
+
+
 class Projection:
     """Shared striped BF16 and GPTQ layouts for all dispatch sizes."""
 
@@ -94,7 +107,7 @@ class Projection:
         self.low = stripe(q)
         self.scale = scale.view(k // 128, n // 256, 256).transpose(0, 1).contiguous()
 
-    def __call__(self, x, plan, tail, *, gated=False, out=None):
+    def __call__(self, x, plan, tail, *, gated=False, out=None, normalize=None):
         b, k, n = len(x), self.k, self.n
         if (
             x.shape != (b, k * (1 + int(gated)))
@@ -107,6 +120,9 @@ class Projection:
         if tail:
             family = 1
             warps, code = tuning[0]
+            # Smaller N tiles increase occupancy for the wide FFN projection.
+            if b == 128 and n == 16384:
+                code = 22
             if b % (16 * (code // 10)):
                 code = 10 + code % 10
             # Short homogeneous queues on SM86 need more independent CTAs.
@@ -129,17 +145,20 @@ class Projection:
         y = x.new_empty((b, n)) if out is None else out
         if y.shape != (b, n) or not y.is_contiguous() or y.dtype != x.dtype:
             raise ValueError("Invalid projection output")
-        args = [x, self.high, self.low, self.scale, rows, counts, hi, lo, scale, y]
+        if normalize is not None:
+            residual, norm = normalize
+            if not tail or gated or k != 2048 or not _norm_layout(x, residual, norm.weight):
+                raise ValueError("Expected a BF16 residual and a 2048-wide tail projection")
+            fn = self.lib.queue_norm_tail
+            args = [x, residual, norm.weight, self.low, self.scale, lo, scale, y]
+            params = (b, n, warps, code, norm.variance_epsilon)
+        else:
+            args = [x, self.high, self.low, self.scale, rows, counts, hi, lo, scale, y]
+            params = (b, k, n, family, gated, warps, code)
         rc = fn(
             torch.cuda.current_stream().cuda_stream,
             *[v.data_ptr() if v is not None else None for v in args],
-            b,
-            k,
-            n,
-            family,
-            gated,
-            warps,
-            code,
+            *params,
         )
         if rc:
             raise RuntimeError(f"Queue projection failed with CUDA status {rc}")
@@ -154,16 +173,24 @@ class QueueLayer:
         self.o = Projection(a.o_proj, q.o_proj, tail_only=tail_only)
         self.gate_up = Projection(layer.mlp.gate_up_proj, layer.quant_mlp.gate_up_proj, tail_only=tail_only)
         self.down = Projection(layer.mlp.down_proj, layer.quant_mlp.down_proj, tail_only=tail_only)
+        self.fuse_norm = tail_only and not envs.VLLM_BATCH_INVARIANT
+
+    def _normalized(self, op, norm, x, residual, plan, tail):
+        if (self.fuse_norm and tail and residual is not None and type(norm) is RMSNorm
+                and norm.pass_weight_add and norm.variance_size_override is None
+                and _norm_layout(x, residual, norm.weight)):
+            return op(x, plan, tail, normalize=(residual, norm)), residual
+        x, residual = norm(x, residual)
+        return op(x, plan, tail), residual
 
     def __call__(self, positions, hidden, residual, plan=None, *, tail=False, out=None):
         layer = self.layer
         a = layer.self_attn
-        x, r = layer.input_layernorm(hidden, residual)
-        q, k, v = self.qkv(x, plan, tail).split((a.q_size, a.kv_size, a.kv_size), -1)
+        qkv, r = self._normalized(self.qkv, layer.input_layernorm, hidden, residual, plan, tail)
+        q, k, v = qkv.split((a.q_size, a.kv_size, a.kv_size), -1)
         q, k = a.rotary_emb(positions, q, k)
         x = self.o(a.attn(q, k, v), plan, tail)
-        x, r = layer.post_attention_layernorm(x, r)
-        gu = self.gate_up(x, plan, tail)
+        gu, r = self._normalized(self.gate_up, layer.post_attention_layernorm, x, r, plan, tail)
         return self.down(gu, plan, tail, gated=True, out=out), r
 
 

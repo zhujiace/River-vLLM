@@ -219,6 +219,33 @@ class HeteroTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 extension().project(gate, *args, True, full.view(-1)[:b*n].view(b,n))
 
+    def test_shared_prefix_preserves_bits_across_private_suffixes_and_padding(self):
+        from types import SimpleNamespace
+        from river_vllm.paged_gqa import paged_decode
+
+        gen = torch.Generator(device='cuda').manual_seed(891)
+        kw = dict(device='cuda', generator=gen)
+        b = 128
+        q = torch.randn(b, 48, 64, **kw).bfloat16()[:, :32]
+        cache = torch.randn(40 + 4*b, 16, 8, 128, **kw).bfloat16().transpose(1, 2)
+        table = torch.arange(40, device='cuda', dtype=torch.int32).flip(0).repeat(b, 1)
+        table[:, 36:] = torch.arange(40, 40 + 4*b, device='cuda').reshape(b, 4)
+        lens = torch.randint(577, 641, (b,), dtype=torch.int32, **kw)
+        slots = torch.arange(b, device='cuda')
+        slots[::7] = -1
+        meta = SimpleNamespace(block_table=table, seq_lens=lens, slot_mapping=slots, max_query_len=1)
+        ref = torch.full_like(q, -17, memory_format=torch.contiguous_format)
+        paged_decode(None, q, None, None, cache, meta, ref)
+        scratch = torch.empty((b * 8, 264), device='cuda')
+        for pages in (32, 34, 36):
+            out = torch.full_like(ref, -17)
+            paged_decode(None, q, None, None, cache, meta, out,
+                         prefix=table[0, :pages], scratch=scratch)
+            self.assertTrue(torch.equal(ref.view(torch.int16), out.view(torch.int16)))
+        with self.assertRaises(ValueError):
+            paged_decode(None, q, None, None, cache, meta, ref,
+                         prefix=table[0, :35], scratch=scratch)
+
     def test_paged_decode_respects_noncontiguous_pages_lengths_and_padding(self):
         from types import SimpleNamespace
         from river_vllm.paged_gqa import paged_decode

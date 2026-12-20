@@ -272,6 +272,10 @@ __device__ __forceinline__ void route(State* state, int i, const H* scores) {
     }
 }
 
+// Arms 0..14 are full queues starting at each possible W4A4 layer.
+// Partial, mixed-depth and BF16-only groups share one general path.
+enum TailArm { Grouped = 15, FullTrunk, PartialTrunk, Idle };
+
 // One lane per start depth, with the BF16-only row group in lane 15.
 // Use prefix intervals in the depth-sorted list. A block chosen by age
 // can start in a queue, but rows within that queue still advance FIFO.
@@ -292,7 +296,7 @@ __device__ __forceinline__ void by_depth(State s, cudaGraphConditionalHandle h) 
         if (ordered || !full) {
             if (!lane) {
                 c[N] = c[NEW] = 0;
-                cudaGraphSetConditional(h, 9);
+                cudaGraphSetConditional(h, Idle);
             }
             return;
         }
@@ -367,16 +371,12 @@ __device__ __forceinline__ void by_depth(State s, cudaGraphConditionalHandle h) 
     int single = __ffs(__ballot_sync(mask, take == b)) - 1;
     int total = __shfl_sync(mask, prefix, 15);
     int final_rows = __shfl_sync(mask, take, 15);
-    int early = __shfl_sync(mask, prefix, 3);
-    int middle = __shfl_sync(mask, prefix, 8);
     if (!lane) {
-        int path = single == 1 ? 0 : single == 2 ? 1 : single == 10 ? 2 : single == 11 ? 3 : 4;
+        int path = single >= 0 ? single : Grouped;
         c[N] = total;
         c[NEW] = final_rows;
         c[CARRIED] += total;
-        if (path == 4 && early == b) path = 5;
-        if (path == 4 && !middle) path = 6;
-        cudaGraphSetConditional(h, total ? path : 9);
+        cudaGraphSetConditional(h, total ? path : Idle);
     }
 }
 
@@ -413,7 +413,7 @@ __global__ void aligned(State* state, cudaGraphConditionalHandle root,
     if (threadIdx.x) return;
     if (idle) {
         c[N] = c[NEW] = 0;
-        cudaGraphSetConditional(root, 9);
+        cudaGraphSetConditional(root, Idle);
         return;
     }
     if (c[TOTAL] == c[STOP]) {
@@ -436,7 +436,7 @@ __global__ void aligned(State* state, cudaGraphConditionalHandle root,
         c[BURST_LEFT] = c[START] ? 0 : (c[LIVE] || c[NEXT] < c[P] ? 3 : 7);
         cudaGraphSetConditional(arms[0], 1);
     }
-    cudaGraphSetConditional(root, n == b ? 7 : 8);
+    cudaGraphSetConditional(root, n == b ? FullTrunk : PartialTrunk);
 }
 
 // Continue through consecutive full input groups only. Never consume
@@ -455,15 +455,14 @@ __global__ void repeat_input(State* state, cudaGraphConditionalHandle loop) {
     cudaGraphSetConditional(loop, again);
 }
 
-// Depth two already consumed the previous scores inside downstream().
-// For all other full groups with no backlog, first check if every
+// For full groups with no backlog, first check if every
 // request stays BF16. Skip both the enqueue and the matching dequeue.
 // NEW counts physical queue entries, so zero is essential on this path.
 __global__ void advance_aligned(State* state, int i, cudaGraphConditionalHandle h, const H* scores) {
     State s = *state;
     int *c = s.ctrl, b = c[B], lane = threadIdx.x;
     int prev = c[N];
-    if (i != 2 && prev) {
+    if (prev) {
         if (prev == b && !size(s, i)) {
             bool exit = false;
             for (int j = lane; j < b; j += 32)
@@ -498,9 +497,8 @@ __global__ void plan(State* state, int job, cudaGraphConditionalHandle h,
         return;
     }
     // The preceding arm leaves its scores in one persistent vector. Publish
-    // its decisions here, once, before sizing the next graph arm. Layer two
-    // feeds the downstream predicate instead, which performs its own routing.
-    if (job == 1 || (job > 2 && job < 16)) {
+    // its decisions here, once, unless downstream already routed them.
+    if (job > 0 && job < 16) {
         if (c[N]) route(state, job - 1, static_cast<const H*>(scores));
         __syncwarp();
     }
@@ -662,18 +660,6 @@ __global__ void plan(State* state, int job, cudaGraphConditionalHandle h,
             n = min(k, i ? b : c[SUBMIT]);
         enter = n;
     } else if (job == 32) {  // reserve one homogeneous tail. Leave the rest resident.
-        if (epoch(c[POLICY]) && !c[DRAIN] && size(s, 18) >= b && size(s, 17) < b) {
-            // Earliest full single-depth run wins the shortest-span tie.
-            // No entries from other queues can be chosen in this case.
-            s.take[1] = b;
-            s.take[18] = b;
-            s.head[18] += b;
-            c[N] = b;
-            c[NEW] = 0;
-            c[CARRIED] += b * 15;
-            cudaGraphSetConditional(h, 0);
-            return;
-        }
         int sum = 0, oldest = -1, old = -1, maxq = 0, winner = 0;
         for (int j = 17; j <= 31; j++) {
             s.take[j] = 0;
@@ -814,7 +800,7 @@ __global__ void plan(State* state, int job, cudaGraphConditionalHandle h,
         // All starts are known. Publish all W4A4 switches from a single node.
         // The low half of take[] is scratch for the running active counts.
         int count = 0;
-        int path = 4;
+        int path = Grouped;
         for (int slot = 0; slot < 16; slot++) {
             int j = slot < 15 ? slot + 17 : 16;
             if (j == 16)
@@ -825,14 +811,9 @@ __global__ void plan(State* state, int job, cudaGraphConditionalHandle h,
             s.take[slot] = count;
             c[CARRIED] += count;
             // A complete low-precision cohort can bypass all per-layer switches.
-            if (j == 18 && s.take[j] == b) path = 0;
-            if (j == 19 && s.take[j] == b) path = 1;
-            if (j == 27 && s.take[j] == b) path = 2;
-            if (j == 28 && s.take[j] == b) path = 3;
+            if (s.take[j] == b) path = slot;
         }
-        if (path == 4 && s.take[3] == b) path = 5;
-        if (path == 4 && !s.take[8]) path = 6;
-        cudaGraphSetConditional(h, count ? path : 7);
+        cudaGraphSetConditional(h, count ? path : Idle);
         c[N] = count;
         c[NEW] = s.take[16];
         return;
@@ -848,19 +829,22 @@ __global__ void switches(State* state, const cudaGraphConditionalHandle* arms, i
     int n = s.take[first + slot];
     cudaGraphSetConditional(arms[slot], shape(n, s.ctrl[B]));
 }
-__global__ void downstream(State* state, cudaGraphConditionalHandle h, const H* scores) {
+__global__ void downstream(State* state, int start, cudaGraphConditionalHandle h, const H* scores) {
     State s = *state;
-    if (s.ctrl[N]) route(state, 1, scores);
+    if (s.ctrl[N]) route(state, start - 1, scores);
     __syncwarp();
     int* c = s.ctrl;
     bool packed = epoch(c[POLICY]) && !c[DRAIN] && !(pull(c[POLICY]) && c[FLUSH]);
-    int i = threadIdx.x + 2;
+    int i = threadIdx.x + start;
     bool work = i < 16 && size(s, i) >= (packed ? c[B] : 1);
     if (work && continuous(c[POLICY]) && !c[FLUSH] && size(s, i) < c[B]) {
         work = c[TICK] - s.born[s.queue[index(s, i, s.head[i])]] >= c[DEPTH];
     }
     unsigned bits = __ballot_sync(0xffffffff, work);
-    if (i == 2) cudaGraphSetConditional(h, bits != 0);
+    if (!threadIdx.x) {
+        c[N] = 0;  // Do not publish the preceding gate a second time.
+        cudaGraphSetConditional(h, bits != 0);
+    }
 }
 __global__ void load(State* state, int job, int cap) {
     State s = *state;
@@ -973,7 +957,7 @@ extern "C" int run(cudaStream_t stream, State* s, int op, int idx, int n, uint64
             switches<<<1, n, 0, stream>>>(s, (const cudaGraphConditionalHandle*)x, idx);
             break;
         case 7:
-            downstream<<<1, 32, 0, stream>>>(s, handle, static_cast<const H*>(x));
+            downstream<<<1, 32, 0, stream>>>(s, idx, handle, static_cast<const H*>(x));
             break;
         case 5:
             admit<<<1, 256, 0, stream>>>(s, idx, handle);

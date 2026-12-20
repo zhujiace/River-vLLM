@@ -18,7 +18,7 @@ from vllm.utils import torch_utils
 from .conditional_decode import normalize_for_cosine
 from .ifelse_bridge import conditional_capture
 from .latched import cosine_scores
-from .online import LiveDecode, validate_pages
+from .online import LiveDecode, shared_prefix_tokens, validate_pages
 from .online_gates import gate_store, update_latched
 from .paged_gqa import decode_attention
 from .queue_decode import QueueDecode
@@ -66,11 +66,21 @@ class DecodePool:
         if not bool(((first_tokens >= 0) & (first_tokens < 128256)).all()):
             raise ValueError("Invalid first generated token")
         caches = [layer.self_attn.attn.kv_cache for layer in self.body.layers]
-        validate_pages(positions.tolist(), table.tolist(), steps, min(len(kv) for kv in caches))
+        lengths, blocks = positions.tolist(), table.tolist()
+        validate_pages(lengths, blocks, steps, min(len(kv) for kv in caches))
+        # Slots keep the same prompt for this pool's entire lifetime. Discover
+        # physical sharing once, outside CUDA graph capture and replay.
+        shared = shared_prefix_tokens(lengths, blocks)
         self.pmax, self.steps = p, steps
         self.first = first_tokens.long().contiguous().clone()
         self.initial = positions.int().contiguous().clone()
         self.table = table.int().contiguous().clone()
+        # Amortize the second kernel and FP32 scratch traffic on long prefixes.
+        # Both buffers must outlive all captured graphs on this worker.
+        self.prefix = self.prefix_scratch = None
+        if shared >= 512:
+            self.prefix = self.table[0, :shared // 16]
+            self.prefix_scratch = torch.empty((512 * 8, 264), dtype=torch.float32, device=device)
         self.state_names = "ctrl head tail queue stamp gen depth chosen take table view len pos slots input tokens time x r hidden res initial launch kinds born".split()
 
         def new(*dims, dtype=torch.int32):
@@ -272,7 +282,7 @@ class DecodePool:
             return self.graphs[key]
         g = torch.cuda.CUDAGraph()
         if queued:
-            self.handles[key] = torch.empty(16 + 3 + 7 + int(separate) + int(loop), dtype=torch.int64, device="cuda")
+            self.handles[key] = torch.empty(16 + int(separate) + int(loop), dtype=torch.int64, device="cuda")
         shapes = [b, 16, 32, 48 if b == 64 else 64, 64 if b == 64 else 96]
         if b < 64:
             # Index zero is a full group, then 1..2 cover partial groups.
@@ -283,7 +293,7 @@ class DecodePool:
         stream = torch.cuda.current_stream()
         with (
             patch.object(torch_utils, "current_stream", return_value=stream),
-            decode_attention(self.body, 128),
+            decode_attention(self.body, max(128, b), prefix=self.prefix, scratch=self.prefix_scratch),
         ):
             # Warm all attention and matmul shapes on private suffix pages.
             self.reset(b, b, b, b, 1, 1, b)
@@ -306,7 +316,7 @@ class DecodePool:
                     if queued:
 
                         def branch(i, handle):
-                            forward = retain and i < 15 and i != 1
+                            forward = retain and i < 15 and i % 2 == 0
                             bodies = [
                                 lambda n=n: self.stage(i, n, forward=forward and n == b) if n else None
                                 for n in shapes
@@ -325,10 +335,15 @@ class DecodePool:
                                 branch(i, handle)
 
                         def advance_trunk(start=0):
-                            high(start, 2)
+                            # Check for remaining work at a uniform stride.
+                            # Every layer still evaluates its own gate.
+                            stop = (start // 2 + 1) * 2
+                            high(start, stop)
+                            if stop == 16:
+                                return
                             downstream = graph.new_handle()
-                            self.invoke(7, 0, handle=downstream, x=self.scores)
-                            graph.capture_if_else(downstream, lambda: high(2, 16), lambda: None)
+                            self.invoke(7, stop, handle=downstream, x=self.scores)
+                            graph.capture_if_else(downstream, lambda: advance_trunk(stop), lambda: None)
 
                         if not separate:
                             graph.capture_if_else(trunk, advance_trunk, lambda: None)
@@ -339,13 +354,10 @@ class DecodePool:
                         else:
                             self.invoke(0, 32, handle=handle)
 
-                        def grouped(first=0, stop=16):
-                            offset = len(arms)
-                            slots = range(first, stop)
-                            group = [graph.new_handle() for _ in slots]
-                            arms.extend(group)
-                            self.invoke(6, first, len(group), x=self.handles[key][offset:])
-                            for slot, arm in zip(slots, group):
+                        def grouped():
+                            arms.extend(graph.new_handle() for _ in range(16))
+                            self.invoke(6, 0, len(arms), x=self.handles[key])
+                            for slot, arm in enumerate(arms):
                                 branch(slot + 17 if slot < 15 else 16, arm)
 
                         def homogeneous(d):
@@ -357,12 +369,6 @@ class DecodePool:
                                 for layer in self.a4[d:]:
                                     x, r = layer(self.pos[:b], x, r, tail=True, out=x)
                                 self.sample(x, r, False)
-
-                        def early():
-                            # The device observed B exits by depth four.
-                            # Keep all distinct beginnings and share the rest.
-                            grouped(0, 3)
-                            homogeneous(4)
 
                         def full_trunk():
                             self.stage(0, b, forward=retain)
@@ -385,8 +391,8 @@ class DecodePool:
                             advance_trunk(1)
 
                         graph.capture_switch(
-                            handle, *[lambda d=d: homogeneous(d) for d in [2, 3, 11, 12]],
-                            grouped, early, lambda: grouped(9, 16),
+                            handle, *[lambda d=d: homogeneous(d) for d in range(1, 16)],
+                            grouped,
                             *([repeat_trunk if loop else full_trunk, partial_trunk] if separate else []),
                         )
                     else:

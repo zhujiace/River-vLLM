@@ -1,0 +1,28 @@
+profile01/marks-000-00.npy 64 192 marker 1.239
+norm1   36.90 us per batch, 2.841 us full shape
+qkv  189.49 us per batch, 14.567 us full shape
+rope   33.71 us per batch, 2.591 us full shape
+attention  735.15 us per batch, 56.789 us full shape
+out  152.73 us per batch, 11.758 us full shape
+norm2   38.09 us per batch, 2.930 us full shape
+gateup  567.62 us per batch, 43.805 us full shape
+down  439.45 us per batch, 33.902 us full shape
+final_norm    2.88 us per batch, 2.878 us full shape
+head  662.70 us per batch, 662.702 us full shape
+argmax   37.56 us per batch, 37.556 us full shape
+flush    5.65 us per batch, 5.646 us full shape
+total 4025.997759103642 other 1124.0994509803922
+profile01/marks-001-00.npy 128 96 marker 1.219
+norm1   52.74 us per batch, 4.040 us full shape
+qkv  260.82 us per batch, 19.961 us full shape
+rope   37.73 us per batch, 2.874 us full shape
+attention 1425.56 us per batch, 110.176 us full shape
+out  228.41 us per batch, 17.457 us full shape
+norm2   52.88 us per batch, 4.043 us full shape
+gateup 1049.50 us per batch, 80.953 us full shape
+down  775.66 us per batch, 59.658 us full shape
+final_norm    4.09 us per batch, 4.093 us full shape
+head 1066.93 us per batch, 1066.930 us full shape
+argmax   50.06 us per batch, 50.055 us full shape
+flush    7.74 us per batch, 7.741 us full shape
+total 6757.590880407125 other 1745.4584020356233

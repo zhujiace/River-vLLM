@@ -1,0 +1,1 @@
+POOL_KV=4.75 bash /home/zjc/projects/ee/bench/results/river-vllm-w4path-20261220/station_launch.sh profile01 profile_stages.py 12 1 \[\[\"pool\"\,1024\,64\,70\,1024\,28\,100\,\"fixed\"\,0\]\,\[\"pool\"\,1024\,128\,70\,1024\,28\,100\,\"fixed\"\,0\]\]

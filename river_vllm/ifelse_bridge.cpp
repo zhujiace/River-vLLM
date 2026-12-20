@@ -160,8 +160,8 @@ class Capture {
     params.type = cudaGraphNodeTypeConditional;
     params.conditional.handle = handle;
     params.conditional.type = cudaGraphCondTypeSwitch;
-    TORCH_CHECK(branches.size() == 5 || branches.size() == 7 || branches.size() == 9,
-                "Expected five, seven or nine CUDA graph arms");
+    TORCH_CHECK(branches.size() > 0 && branches.size() <= 18,
+                "Expected 1..18 CUDA graph arms for River decode");
     params.conditional.size = static_cast<unsigned int>(branches.size());
     cudaGraphNode_t node;
     C10_CUDA_CHECK(cudaGraphAddNode_v2(&node, info.graph, info.dependencies, info.edges, info.count, &params));

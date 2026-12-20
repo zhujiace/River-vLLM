@@ -2,6 +2,7 @@
 // two types of output tiles. Each warp accumulates a separate K stripe.
 #include <cuda_runtime.h>
 #include <cuda_bf16.h>
+#include <cub/block/block_reduce.cuh>
 #include <cstdint>
 
 namespace {
@@ -88,14 +89,7 @@ __device__ __forceinline__ void product(const V *a, const V *weights,
 }
 using H=__nv_bfloat16;
 
-template<bool Gated>
-__device__ __forceinline__ void encode(const U *x,int row,int col,int k,U &first,U &second,float &s){
-    int offset = row*(Gated?k:k/2)+col*4;
-    V v=*reinterpret_cast<const V*>(x+offset);
-    if constexpr(Gated){
-        V u=*reinterpret_cast<const V*>(x+offset+k/2);
-        v=make_uint4(silu_mul(v.x,u.x),silu_mul(v.y,u.y),silu_mul(v.z,u.z),silu_mul(v.w,u.w));
-    }
+__device__ __forceinline__ void encode_vector(V v, U &first, U &second, float &s) {
     float vals[8],lo=0,hi=0;
     #pragma unroll
     for(int i=0;i<8;i++){
@@ -123,6 +117,57 @@ __device__ __forceinline__ void encode(const U *x,int row,int col,int k,U &first
     first=packed^(z?0x88888888u:0x77777777u);
     second=((z?8-z:-7)&15)*0x11111111u;
     if(!z)s=-s;
+}
+
+template<bool Gated>
+__device__ __forceinline__ void encode(const U *x,int row,int col,int k,U &first,U &second,float &s){
+    int offset = row*(Gated?k:k/2)+col*4;
+    V v=*reinterpret_cast<const V*>(x+offset);
+    if constexpr(Gated){
+        V u=*reinterpret_cast<const V*>(x+offset+k/2);
+        v=make_uint4(silu_mul(v.x,u.x),silu_mul(v.y,u.y),silu_mul(v.z,u.z),silu_mul(v.w,u.w));
+    }
+    encode_vector(v, first, second, s);
+}
+
+// One CTA per 2048-wide row. Preserve both native BF16 rounding points
+// (residual add and weighted RMSNorm) without materializing the latter.
+__global__ void norm_quant(const V* x, V* residual, const V* weight, U* low, float* scales, float eps) {
+    int row = blockIdx.x, col = threadIdx.x, idx = row * 256 + col;
+    V a = x[idx], r = residual[idx], w = weight[col];
+    U sum[4], norm[4];
+    float variance = 0;
+    #pragma unroll
+    for (int j = 0; j < 4; j++) {
+        // Packed BF16 addition on SM86 via a unit multiplier.
+        asm("fma.rn.bf16x2 %0,%1,%2,%3;" : "=r"(sum[j])
+            : "r"(word(a,j)), "r"(0x3f803f80u), "r"(word(r,j)));
+        float l = __uint_as_float(sum[j] << 16), h = __uint_as_float(sum[j] & 0xffff0000u);
+        variance += l*l + h*h;
+    }
+    residual[idx] = make_uint4(sum[0], sum[1], sum[2], sum[3]);
+    using Reduce = cub::BlockReduce<float,256>;
+    __shared__ typename Reduce::TempStorage scratch;
+    __shared__ float inverse;
+    float total = Reduce(scratch).Sum(variance);
+    if (!col) inverse = rsqrtf(total / 2048.f + eps);
+    __syncthreads();
+    #pragma unroll
+    for (int j = 0; j < 4; j++) {
+        U scale = word(w,j);
+        float l = __uint_as_float(sum[j] << 16), h = __uint_as_float(sum[j] & 0xffff0000u);
+        norm[j] = pair(l*inverse*__uint_as_float(scale << 16),
+                       h*inverse*__uint_as_float(scale & 0xffff0000u));
+    }
+    U first, second;
+    float s;
+    encode_vector(make_uint4(norm[0], norm[1], norm[2], norm[3]), first, second, s);
+    // Match gather's 16 x 32 IMMA layout, interleaving rows r and r+8.
+    int tile = row / 16 * 64 + col / 4;
+    int offset = (tile * 32 + row % 8 * 4 + col % 4) * 4 + row % 16 / 8;
+    low[offset] = first;
+    low[offset + 2] = second;
+    if (!(col % 4)) scales[tile * 16 + row % 16] = s;
 }
 
 template<bool Tail,bool Gated>
@@ -305,15 +350,16 @@ __global__ void mixed_gemm(const V*high,const V*wh,const V *low,const U *wl,
     }
 }
 // Process M adjacent ready tiles in one CTA, sharing weights and column scales.
-template<int W, int Width, int M>
+template<int W, int Width, int M, int K=0, int Unroll=2>
 __global__ void packed_gemm(const V* low, const uint2* weight, const float* as,
-                            const H* ws, U* out, int m, int n, int k) {
+                            const H* ws, U* out, int m, int n, int runtime_k) {
     __shared__ float4 scratch[M*2*Width*(W-1)*32];
+    const int k=K ? K : runtime_k;
     const int panels=m/(16*M), tiles=k/32;
     int t=blockIdx.x%panels*M, col=blockIdx.x/panels*Width;
     int lane=threadIdx.x%32, warp=threadIdx.x/32, r=lane/4, h=lane%4;
     float4 accum[M][2*Width]={};
-    #pragma unroll 2
+    #pragma unroll Unroll
     for(int g=warp;g<tiles;g+=W){
         V a[M];
         float sa[M], sb[M];
@@ -366,21 +412,48 @@ __global__ void packed_gemm(const V* low, const uint2* weight, const float* as,
         }
     }
 }
-}
-extern "C" int queue_tail(cudaStream_t stream,const U*x,const V*wh,const U*wl,const H*ws,
-                      const int*rows,const int*counts,V*hi,V*lo,float*as,U*out,
-                      int m,int k,int n,int tail,int gated,int w,int code){
+int launch_packed(cudaStream_t stream, const U* wl, const H* ws, V* lo, float* as, U* out,
+                  int m, int k, int n, int w, int code) {
     int mult=code/10, width=code%10;
-    if(!tail||!mult||m%(16*mult)||!width||n%(16*width))return -1;
-    int blocks=m/16*(k/32)/4;
-    if(gated) gather<true,true><<<blocks,128,0,stream>>>(x,rows,counts,hi,lo,as,m,k);
-    else gather<true,false><<<blocks,128,0,stream>>>(x,rows,counts,hi,lo,as,m,k);
+    if(!mult||m%(16*mult)||!width||n%(16*width))return -1;
     int grid=m/(16*mult)*n/(16*width);
+    // Specialize K and pipeline several G32 groups on SM86. Keep the same
+    // warp count, per-warp K stripe and final FP32 reduction order.
+    #define PIPE(K,W,C,M,R) if(k==K && w==W && code==10*M+C) { \
+        packed_gemm<W,C,M,K,R><<<grid,32*W,0,stream>>>(lo,reinterpret_cast<const uint2*>(wl),as,ws,out,m,n,k); \
+        return cudaGetLastError(); }
+    PIPE(2048,2,2,1,8)
+    PIPE(2048,2,2,2,4)
+    PIPE(2048,8,2,2,4)
+    PIPE(8192,8,2,2,4)
+    PIPE(2048,4,4,2,2)
+    PIPE(8192,4,4,2,2)
+    #undef PIPE
     #define TRY(W,C,M) if(w==W && code==10*M+C) {packed_gemm<W,C,M><<<grid,32*W,0,stream>>>(lo,reinterpret_cast<const uint2*>(wl),as,ws,out,m,n,k); return cudaGetLastError();}
     TRY(2,1,1) TRY(2,2,1) TRY(2,4,1) TRY(4,1,1) TRY(4,2,1) TRY(4,4,1) TRY(8,1,1) TRY(8,2,1)
     TRY(2,1,2) TRY(2,2,2) TRY(2,4,2) TRY(4,1,2) TRY(4,2,2) TRY(4,4,2) TRY(8,1,2) TRY(8,2,2)
     TRY(2,1,4) TRY(2,2,4) TRY(4,1,4) TRY(4,2,4) TRY(8,1,4)
+    #undef TRY
     return -1;
+}
+}
+
+extern "C" int queue_tail(cudaStream_t stream,const U*x,const V*wh,const U*wl,const H*ws,
+                      const int*rows,const int*counts,V*hi,V*lo,float*as,U*out,
+                      int m,int k,int n,int tail,int gated,int w,int code){
+    if (!tail || m % 16) return -1;
+    int blocks=m/16*(k/32)/4;
+    if(gated) gather<true,true><<<blocks,128,0,stream>>>(x,rows,counts,hi,lo,as,m,k);
+    else gather<true,false><<<blocks,128,0,stream>>>(x,rows,counts,hi,lo,as,m,k);
+    return launch_packed(stream,wl,ws,lo,as,out,m,k,n,w,code);
+}
+
+extern "C" int queue_norm_tail(cudaStream_t stream, const V* x, V* residual, const V* weight,
+                               const U* wl, const H* ws, V* lo, float* as, U* out,
+                               int m, int n, int w, int code, float eps) {
+    if (m % 16) return -1;
+    norm_quant<<<m,256,0,stream>>>(x,residual,weight,reinterpret_cast<U*>(lo),as,eps);
+    return launch_packed(stream,wl,ws,lo,as,out,m,2048,n,w,code);
 }
 
 // Only instantiate combinations actually used by the measured policy.
