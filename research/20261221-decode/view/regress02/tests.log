@@ -1,0 +1,47 @@
+test_cuda_eager_uses_the_graph_reduction_at_the_threshold (test_eager_latched.EagerLatchTest.test_cuda_eager_uses_the_graph_reduction_at_the_threshold) ... ok
+test_distinct_crossings_trigger_one_shared_exit_and_reset_next_step (test_eager_latched.EagerLatchTest.test_distinct_crossings_trigger_one_shared_exit_and_reset_next_step) ... ok
+test_prefill_does_not_vote_and_uses_its_own_norm (test_eager_latched.EagerLatchTest.test_prefill_does_not_vote_and_uses_its_own_norm) ... ok
+test_non_river_model_keeps_its_own_logits_processor (test_greedy.GreedyTests.test_non_river_model_keeps_its_own_logits_processor) ... ok
+test_project_argmax_matches_bf16_logits (test_greedy.GreedyTests.test_project_argmax_matches_bf16_logits) ... ok
+test_compact_capture_sizes_and_mode (test_hetero.FallbackTest.test_compact_capture_sizes_and_mode) ... ok
+test_compact_special_values_use_raw_plane (test_hetero.FallbackTest.test_compact_special_values_use_raw_plane) ... ok
+test_prefill_mlp_writes_directly_only_for_plain_inference (test_hetero.FallbackTest.test_prefill_mlp_writes_directly_only_for_plain_inference) ... ok
+test_prefill_rows_stay_high_and_decode_rows_latch_individually (test_hetero.FallbackTest.test_prefill_rows_stay_high_and_decode_rows_latch_individually) ... ok
+test_alignment_mask_strict_threshold_and_replay_reset (test_hetero.HeteroTest.test_alignment_mask_strict_threshold_and_replay_reset) ... ok
+test_compact_packets_match_bf16_for_all_splits (test_hetero.HeteroTest.test_compact_packets_match_bf16_for_all_splits) ... ok
+test_fused_down_keeps_silu_rounding_and_scatter_order (test_hetero.HeteroTest.test_fused_down_keeps_silu_rounding_and_scatter_order) ... ok
+test_mma_matches_independently_unpacked_weights (test_hetero.HeteroTest.test_mma_matches_independently_unpacked_weights) ... ok
+test_paged_decode_respects_noncontiguous_pages_lengths_and_padding (test_hetero.HeteroTest.test_paged_decode_respects_noncontiguous_pages_lengths_and_padding) ... ok
+test_shared_prefix_preserves_bits_across_private_suffixes_and_padding (test_hetero.HeteroTest.test_shared_prefix_preserves_bits_across_private_suffixes_and_padding) ... ok
+test_all_delayed_depths_with_inplace_residual (test_ifelse.IfElseTest.test_all_delayed_depths_with_inplace_residual) ... ok
+test_device_loop_stops_and_restarts_on_next_replay (test_ifelse.IfElseTest.test_device_loop_stops_and_restarts_on_next_replay) ... ok
+test_nested_device_branches_and_parent_join (test_ifelse.IfElseTest.test_nested_device_branches_and_parent_join) ... ok
+test_fused_cosine_matches_bf16_intermediates (test_latched.LatchedGateTest.test_fused_cosine_matches_bf16_intermediates) ... ok
+test_replay_discards_prior_crossings_and_ignores_padding (test_latched.LatchedGateTest.test_replay_discards_prior_crossings_and_ignores_padding) ... ok
+test_atomic_rejection (test_online.SessionTest.test_atomic_rejection) ... ok
+test_budget_priority_applies_to_controls_and_pool (test_online.SessionTest.test_budget_priority_applies_to_controls_and_pool) ... ok
+test_descriptor_publication_wraps_before_advancing_tail (test_online.SessionTest.test_descriptor_publication_wraps_before_advancing_tail) ... ok
+test_finish_and_reuse (test_online.SessionTest.test_finish_and_reuse) ... ok
+test_live_dispatch_options (test_online.SessionTest.test_live_dispatch_options) ... ok
+test_no_refill_delay_without_lookahead (test_online.SessionTest.test_no_refill_delay_without_lookahead) ... ok
+test_only_full_immutable_prompt_pages_may_be_shared (test_online.SessionTest.test_only_full_immutable_prompt_pages_may_be_shared) ... ok
+test_order_and_reuse_with_lookahead (test_online.SessionTest.test_order_and_reuse_with_lookahead) ... ok
+test_reject_incompatible_round_slack (test_online.SessionTest.test_reject_incompatible_round_slack) ... ok
+test_reject_unexpected_eos_when_disabled (test_online.SessionTest.test_reject_unexpected_eos_when_disabled) ... ok
+test_reserve_full_pages_at_aligned_prompt_boundaries (test_online.SessionTest.test_reserve_full_pages_at_aligned_prompt_boundaries) ... ok
+test_retained_refill_requires_lookahead (test_online.SessionTest.test_retained_refill_requires_lookahead) ... ok
+test_round_slack_is_only_set_for_selected_sessions (test_online.SessionTest.test_round_slack_is_only_set_for_selected_sessions) ... ok
+test_separate_graph_only_for_dynamic_pool (test_online.SessionTest.test_separate_graph_only_for_dynamic_pool) ... ok
+test_shared_prefix_stops_at_first_private_page_and_complete_tile (test_online.SessionTest.test_shared_prefix_stops_at_first_private_page_and_complete_tile) ... ok
+test_wrap_and_generation (test_online.SessionTest.test_wrap_and_generation) ... ok
+test_fused_norm_preserves_native_residual_and_int4_projection (test_queues.QueueTests.test_fused_norm_preserves_native_residual_and_int4_projection) ... ok
+test_packed_and_interleaved_rows_match_independent_int4_reference (test_queues.QueueTests.test_packed_and_interleaved_rows_match_independent_int4_reference) ... ok
+test_reject_incompatible_configurations_before_loading (test_queues.QueueTests.test_reject_incompatible_configurations_before_loading) ... ok
+test_tuned_tail_matches_other_tiles_with_the_same_k_stripes (test_queues.QueueTests.test_tuned_tail_matches_other_tiles_with_the_same_k_stripes) ... ok
+test_invalid_modes_and_capacities (test_streams.StreamTest.test_invalid_modes_and_capacities) ... ok
+test_queue_positions_residuals_and_disjoint_kv_writes (test_streams.StreamTest.test_queue_positions_residuals_and_disjoint_kv_writes) ... ok
+
+----------------------------------------------------------------------
+Ran 42 tests in 52.495s
+
+OK

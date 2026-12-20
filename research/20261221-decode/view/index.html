@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>River · 解码配对实验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f8;color:#172a3f;font:16px/1.6 system-ui,'Source Han Sans CN',sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:auto;padding:38px 22px}header,nav,.tabs,.legend,.bars,footer{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,nav,footer{justify-content:space-between}header{border-top:3px solid #213f5c;padding-top:15px;font-weight:650;color:#31516a;letter-spacing:.08em}
+h1{font-size:clamp(24px,3vw,36px);margin:24px 0 4px}p,small,footer{color:#516477}p{margin:5px 0 22px}button,select{font:inherit;border:1px solid #bbc9d2;background:white;color:#19334c;border-radius:6px;padding:6px 12px;cursor:pointer}
+button[aria-pressed=true]{background:#193a55;color:white;border-color:#193a55}
+.tabs{gap:6px}.cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}section{background:white;border:1px solid #dbe2e7;padding:22px;border-radius:12px;min-width:0}
+h2{margin:0;font-size:22px}b{font-size:30px;color:#007365;letter-spacing:-.02em}strong{font-weight:650}
+.legend{font-size:14px;margin-top:18px}.dot{display:inline-block;width:12px;height:9px;border-radius:2px;margin-right:6px}.base{background:#a4b5c4}.new{background:#087e70}.label{margin:16px 0 4px;font-size:15px;display:flex;justify-content:space-between}
+.bars{gap:7px;font-size:14px;display:grid;grid-template-columns:1fr 72px;text-align:right}.lane{background:#f3f6f8;border-radius:3px}.bar{height:12px;border-radius:3px}
+table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}td,th{text-align:right;padding:10px 8px;border-bottom:1px solid #e1e8ed}td:first-child,th:first-child{text-align:left}
+.details{margin:20px 0 0;overflow:auto}a{color:#155279}footer{margin-top:24px;font-size:14px}
+@media(max-width:760px){.cards{grid-template-columns:1fr}main{padding:18px 12px}section{padding:16px}nav{align-items:start}}
+</style>
+<main>
+<header><span>RIVER / DECODE</span><small>2026.12.21　·　RTX 3090</small></header>
+<h1>逐请求动态退出的解码效率</h1>
+<p>阈值 0.7　·　BF16 主干与 W4A4 尾部　·　相同请求、相同调度，每种模式单独对照改动前后</p>
+<nav><select aria-label="请求池" id="pool"><option value="6144">6,144 请求 · 共享前缀</option><option value="1024">1,024 请求 · 共享前缀</option><option value="256">256 请求 · 独立页</option></select>
+<div class="tabs"><button value="mean_ms">TPOT</button><button value="tok_s">吞吐</button><button value="p99_ms">P99 间隔</button></div></nav>
+<div class="legend"><span><i class="dot base"></i>原版 ae57969</span><span><i class="dot new"></i>新版</span><span id="unit"></span></div>
+<div id="cards" class="cards" aria-live="polite"></div>
+<section><h2>动态退出相对同版本基线的优势</h2>
+<small id="hint"></small>
+<div class="details"><table><thead><tr><th>物理批量</th><th>对照</th><th>原版优势</th><th>新版优势</th><th>变化（百分点）</th><th>新版绝对差</th></tr></thead><tbody id="body"></tbody></table></div>
+<div id="caption" style="margin-top:15px"></div></section>
+<footer><span>仅计预填充后解码。每次完整执行 16 层，切换深度由门控决定。</span><span><a href="报告.md">完整报告</a>　<a href="方法.md">计时与边界</a>　<a href="roundquality/answers.csv">答案核验</a></span></footer>
+</main>
+<script>
+const data={"6144": {"64": {"full": {"base": {"tok_s": 13166.399905750162, "mean_ms": 466.6385271111111, "p99_ms": 468.81843200000003, "depth": 16.0, "turns": [464.64036693333327, 467.2901774222222, 467.29596871111113, 467.3275953777778]}, "new": {"tok_s": 13317.974797542109, "mean_ms": 461.41920391111114, "p99_ms": 463.61241600000005, "depth": 16.0, "turns": [460.1215082666667, 461.75591253333334, 461.9721386666667, 461.82725617777777]}, "stage": {"tok_s": 13323.086544026382, "mean_ms": 461.24266684444444, "p99_ms": 463.57376, "depth": 16.0, "turns": [459.81140764444444, 461.6134648888889, 461.80970026666665, 461.73609457777775]}}, "common": {"base": {"tok_s": 15306.387518626909, "mean_ms": 403.6024165333333, "p99_ms": 415.91936, "depth": 8.58203125, "turns": [402.3916600888889, 403.7579292444444, 404.17237831111106, 404.0876984888888]}, "new": {"tok_s": 15623.550058335843, "mean_ms": 395.5729607111111, "p99_ms": 408.375296, "depth": 8.58203125, "turns": [394.6455566222222, 395.5592248888888, 396.0957674666667, 395.9912938666666]}, "stage": {"tok_s": 15609.407924251871, "mean_ms": 395.86520693333335, "p99_ms": 408.387072, "depth": 8.58203125, "turns": [394.81490702222226, 395.9314972444444, 396.4551381333333, 396.2592853333333]}}, "pool": {"base": {"tok_s": 17889.084293971246, "mean_ms": 345.12827751111115, "p99_ms": 366.302208, "depth": 3.1458841959635415, "turns": [344.2743246222222, 344.8618218666667, 345.74995839999997, 345.6270051555556]}, "new": {"tok_s": 18355.472633266167, "mean_ms": 336.3999976888889, "p99_ms": 357.004288, "depth": 3.1458841959635415, "turns": [335.6735616, 335.9288903111111, 337.0633038222222, 336.9342350222222]}, "stage": {"tok_s": 18318.43086440971, "mean_ms": 337.0787351111111, "p99_ms": 357.74156800000003, "depth": 3.1458841959635415, "turns": [336.22256995555557, 336.71163306666665, 337.7552014222222, 337.625536]}}}, "128": {"full": {"base": {"tok_s": 17372.494660851917, "mean_ms": 353.74302791111114, "p99_ms": 357.121024, "depth": 16.0, "turns": [349.6663168, 354.8372792888889, 354.9404956444444, 355.52801991111113]}, "new": {"tok_s": 17516.862990478763, "mean_ms": 351.00758222222225, "p99_ms": 354.00192000000004, "depth": 16.0, "turns": [346.92207786666665, 351.3502990222222, 352.7906702222223, 352.96728177777777]}, "stage": {"tok_s": 17528.026960686813, "mean_ms": 350.7654506666667, "p99_ms": 354.41510400000004, "depth": 16.0, "turns": [346.1107427555556, 351.75406933333335, 352.3905066666667, 352.8064839111112]}}, "common": {"base": {"tok_s": 19504.544390329585, "mean_ms": 316.85015146666666, "p99_ms": 325.566976, "depth": 9.3203125, "turns": [314.0968803555555, 316.7035349333333, 318.1694791111111, 318.43071146666665]}, "new": {"tok_s": 19905.48324118741, "mean_ms": 310.6444579555556, "p99_ms": 320.36940799999996, "depth": 9.3203125, "turns": [308.68092444444443, 310.0596920888889, 311.7482680888889, 312.0889472]}, "stage": {"tok_s": 19757.55855197568, "mean_ms": 312.85403804444445, "p99_ms": 321.455872, "depth": 9.3203125, "turns": [310.5951616, 312.56634026666666, 314.05743217777774, 314.1972181333333]}}, "pool": {"base": {"tok_s": 22814.378147526873, "mean_ms": 270.62439431111113, "p99_ms": 297.986304, "depth": 3.166839599609375, "turns": [268.91208248888887, 269.8573923555556, 271.75377635555554, 271.9743260444444]}, "new": {"tok_s": 23603.547622983882, "mean_ms": 261.72799786666667, "p99_ms": 287.899904, "depth": 3.166839599609375, "turns": [260.6181020444444, 260.73715626666666, 262.7964387555556, 262.7602944]}, "stage": {"tok_s": 23110.66548497975, "mean_ms": 267.2615626666667, "p99_ms": 293.951488, "depth": 3.166839599609375, "turns": [265.84935395555556, 266.3695104, 268.50159502222226, 268.32579128888887]}}}}, "1024": {"64": {"full": {"base": {"tok_s": 13128.769005360982, "mean_ms": 77.988768, "p99_ms": 78.849024, "depth": 16.0, "turns": [78.37559893333334, 77.60193706666665]}, "new": {"tok_s": 13293.075475245489, "mean_ms": 77.0540992, "p99_ms": 77.727232, "depth": 16.0, "turns": [77.37920426666666, 76.72899413333334]}}, "common": {"base": {"tok_s": 15344.52393076929, "mean_ms": 67.16468693333334, "p99_ms": 69.358592, "depth": 8.58203125, "turns": [67.51095893333333, 66.81841493333334]}, "new": {"tok_s": 15828.652737011374, "mean_ms": 65.09220693333333, "p99_ms": 67.25734399999999, "depth": 8.58203125, "turns": [65.04968106666666, 65.1347328]}}, "pool": {"base": {"tok_s": 17337.71756379948, "mean_ms": 59.517700266666665, "p99_ms": 71.934976, "depth": 3.147216796875, "turns": [59.470438400000006, 59.56496213333333]}, "new": {"tok_s": 17904.10226780289, "mean_ms": 57.65726933333333, "p99_ms": 69.527552, "depth": 3.147216796875, "turns": [57.6039168, 57.71062186666667]}}}, "128": {"full": {"base": {"tok_s": 17615.89424767367, "mean_ms": 58.09604693333333, "p99_ms": 59.649024, "depth": 16.0, "turns": [57.971575466666664, 58.220518399999996]}, "new": {"tok_s": 17733.82733659896, "mean_ms": 57.7566336, "p99_ms": 58.923007999999996, "depth": 16.0, "turns": [57.65093546666666, 57.862331733333335]}}, "common": {"base": {"tok_s": 19763.11342749338, "mean_ms": 52.17632853333333, "p99_ms": 53.673984, "depth": 9.3203125, "turns": [52.04905813333333, 52.303598933333326]}, "new": {"tok_s": 20188.058572484544, "mean_ms": 51.14237866666667, "p99_ms": 52.990464, "depth": 9.3203125, "turns": [51.26140586666667, 51.02335146666667]}}, "pool": {"base": {"tok_s": 21826.646100917184, "mean_ms": 47.29640106666666, "p99_ms": 60.649984, "depth": 3.15478515625, "turns": [47.2893184, 47.30348373333333]}, "new": {"tok_s": 22515.181837406104, "mean_ms": 45.887607466666665, "p99_ms": 58.695679999999996, "depth": 3.15478515625, "turns": [45.925649066666665, 45.849565866666666]}}}}, "256": {"64": {"full": {"base": {"tok_s": 10236.212595935109, "mean_ms": 25.009736347826088, "p99_ms": 25.155583999999998, "depth": 16.0, "turns": [25.143296000000003, 24.876176695652173]}, "new": {"tok_s": 10325.63144837026, "mean_ms": 24.796410434782608, "p99_ms": 24.999424, "depth": 16.0, "turns": [24.88491408695652, 24.7079067826087]}}, "common": {"base": {"tok_s": 11481.149645454087, "mean_ms": 22.391056695652175, "p99_ms": 23.26528, "depth": 8.802083333333334, "turns": [22.50721947826087, 22.274893913043478]}, "new": {"tok_s": 11644.116516632614, "mean_ms": 22.081174260869567, "p99_ms": 22.95552, "depth": 8.802083333333334, "turns": [22.181865739130433, 21.980482782608696]}}, "pool": {"base": {"tok_s": 11815.774368470833, "mean_ms": 21.80279095652174, "p99_ms": 30.740479999999998, "depth": 3.2024739583333335, "turns": [21.902781217391304, 21.702800695652172]}, "new": {"tok_s": 12092.72973001219, "mean_ms": 21.310959304347826, "p99_ms": 29.948928, "depth": 3.2024739583333335, "turns": [21.381899130434782, 21.24001947826087]}}}, "128": {"full": {"base": {"tok_s": 12458.27309567192, "mean_ms": 20.54800695652174, "p99_ms": 20.773888, "depth": 16.0, "turns": [20.521227130434784, 20.574786782608697]}, "new": {"tok_s": 12527.679199525659, "mean_ms": 20.438160695652172, "p99_ms": 20.704768, "depth": 16.0, "turns": [20.43970782608696, 20.43661356521739]}}, "common": {"base": {"tok_s": 13446.930426053885, "mean_ms": 19.114017391304348, "p99_ms": 19.907072, "depth": 9.666666666666666, "turns": [19.112893217391303, 19.115141565217392]}, "new": {"tok_s": 13630.908051035767, "mean_ms": 18.866521043478265, "p99_ms": 19.899392, "depth": 9.666666666666666, "turns": [18.88810295652174, 18.844939130434785]}}, "pool": {"base": {"tok_s": 13495.717600675795, "mean_ms": 19.083531130434782, "p99_ms": 26.067968, "depth": 3.2058919270833335, "turns": [19.077676521739132, 19.08938573913043]}, "new": {"tok_s": 13808.563101125015, "mean_ms": 18.656100173913043, "p99_ms": 25.382399999999997, "depth": 3.2058919270833335, "turns": [18.661754434782605, 18.65044591304348]}}}}}, labels={full:'全量 BF16',common:'共同退出',pool:'逐请求动态'};
+const el=id=>document.getElementById(id);
+let m='mean_ms';
+function draw(){
+  const p=el('pool').value, rate=m==='tok_s', direction=rate?1:-1, unit=rate?'token/s':'ms';
+  const fmt=x=>rate?Math.round(x).toLocaleString('en-US'):x.toFixed(2);
+  const gap=(a,b)=>100*direction*(a/b-1);
+  const signed=x=>(x>=0?'+':'')+x.toFixed(2);
+  el('unit').textContent=unit+' · '+(rate?'越高越好':'越低越好');
+  el('hint').textContent=(rate?'吞吐增幅':'时间降幅')+'按各自版本计算。相对优势的变化与绝对时间差的变化可能方向不同。';
+  document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.value===m)));
+  let cards='', rows='';
+  for(const b of ['64','128']){
+    const r=data[p][b], x=r.pool.new[m], y=r.pool.base[m];
+    const limit=Math.max(...Object.values(r).flatMap(d=>[d.base[m],d.new[m]]));
+    cards+='<section><h2>B'+b+'</h2><b>'+fmt(x)+'</b> '+unit+'<br><small>动态退出较原版改善 '+gap(x,y).toFixed(2)+'%</small>';
+    for(const k of ['full','common','pool']){
+      cards+='<div class="label"><strong>'+labels[k]+'</strong><small>平均 '+r[k].new.depth.toFixed(3)+' 层 BF16</small></div>';
+      for(const v of ['base','new']) {
+        const z=r[k][v][m];
+        cards+='<div class="bars"><div class="lane"><div class="bar '+v+'" style="width:'+100*z/limit+'%"></div></div>'+fmt(z)+'</div>';
+      }
+      if(k==='pool')continue;
+      const a=gap(y,r[k].base[m]),c=gap(x,r[k].new[m]);
+      rows+='<tr><td>B'+b+'</td><td>'+labels[k]+'</td><td>'+a.toFixed(2)+'%</td><td>'+c.toFixed(2)+'%</td><td>'+signed(c-a)+'</td><td>'+fmt(direction*(x-r[k].new[m]))+' '+unit+'</td></tr>';
+    }
+    cards+='</section>';
+  }
+  el('cards').innerHTML=cards;el('body').innerHTML=rows;
+  el('caption').innerHTML='<small>'+({'6144':'1,024 条提示各六份，16 步，四轮计时。','1024':'1,024 条不同提示，16 步，两轮计时。','256':'256 条不同提示，24 步，两轮计时。'})[p]+'每档均另有一轮核验，未纳入均值。每个面板的横条从零开始，按面板内最大值缩放。</small>';
+}
+el('pool').onchange=draw;document.querySelectorAll('button').forEach(b=>b.onclick=()=>{m=b.value;draw()});draw();
+</script></html>

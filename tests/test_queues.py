@@ -38,6 +38,38 @@ class QueueTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 proj(x, None, True, normalize=(r[:, :1024], norm))
 
+    @unittest.skipUnless(torch.cuda.is_available(), "CUDA required")
+    def test_tuned_tail_matches_other_tiles_with_the_same_k_stripes(self):
+        from river_vllm.queue_decode import prepare
+
+        lib = prepare()[1]
+        rng = torch.Generator(device="cuda").manual_seed(1221)
+        opts = dict(device="cuda", generator=rng)
+        stream = torch.cuda.current_stream().cuda_stream
+        for b, k, n, warps, code, reference in (
+            (64, 2048, 16384, 2, 12, 14),
+            (128, 2048, 16384, 2, 22, 14),
+            (128, 2048, 2048, 4, 24, 22),
+            (128, 8192, 2048, 4, 24, 22),
+        ):
+            gated = k == 8192
+            x = torch.randn(b, k * (1 + gated), dtype=torch.bfloat16, **opts)
+            q = torch.randint(-2**31, 2**31, (n * k // 8,), dtype=torch.int32, **opts)
+            scales = (torch.rand(n * k // 128, **opts) * .02).bfloat16()
+            low = x.new_empty((b, k // 2))
+            act = x.new_empty((b, k // 32), dtype=torch.float32)
+            outputs = []
+            for tile in (reference, code):
+                y = x.new_empty((b, n))
+                tensors = [x, None, q, scales, None, None, None, low, act, y]
+                status = lib.queue_tail(
+                    stream, *[v.data_ptr() if v is not None else None for v in tensors],
+                    b, k, n, 1, gated, warps, tile,
+                )
+                self.assertEqual(status, 0)
+                outputs.append(y.view(torch.int16))
+            self.assertTrue(torch.equal(*outputs))
+
     def test_reject_incompatible_configurations_before_loading(self):
         valid = dict(decode_graph="hetero", capture_sizes=(64,), queue_policy="tiles")
         for update in (dict(queue_policy="unknown"), dict(capture_sizes=(32,)),

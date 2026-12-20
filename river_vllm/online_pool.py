@@ -16,6 +16,7 @@ from vllm.forward_context import override_forward_context
 from vllm.utils import torch_utils
 
 from .conditional_decode import normalize_for_cosine
+from .greedy import greedy_ids
 from .ifelse_bridge import conditional_capture
 from .latched import cosine_scores
 from .online import LiveDecode, shared_prefix_tokens, validate_pages
@@ -193,8 +194,7 @@ class DecodePool:
 
     def sample(self, h, r, control):
         y = self.normalized(h, r)[0]
-        logits = self.model.compute_logits(y)
-        ids = logits.argmax(-1)
+        ids = greedy_ids(self.model, y)
         self.invoke(4, int(control), x=ids, y=self.ref)
 
     def direct(self, mode, b, graph):
@@ -304,7 +304,7 @@ class DecodePool:
                     x = self.body.embed_input_ids(self.input[:n])
                     h, r = self.body.layers[0](self.pos[:n], x, None)
                     self.a4[1](self.pos[:n], h, r, tail=True)
-                    self.model.compute_logits(h).argmax(-1)
+                    greedy_ids(self.model, h)
             stream.synchronize()
             g.capture_begin(pool=self.pool)
             try:

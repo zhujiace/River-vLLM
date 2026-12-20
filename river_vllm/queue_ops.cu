@@ -350,17 +350,22 @@ __global__ void mixed_gemm(const V*high,const V*wh,const V *low,const U *wl,
     }
 }
 // Process M adjacent ready tiles in one CTA, sharing weights and column scales.
-template<int W, int Width, int M, int K=0, int Unroll=2>
-__global__ void packed_gemm(const V* low, const uint2* weight, const float* as,
-                            const H* ws, U* out, int m, int n, int runtime_k) {
-    __shared__ float4 scratch[M*2*Width*(W-1)*32];
+template<int W, int Width, int M, int K=0, int Unroll=2, bool Parallel=false, bool Reuse=false>
+__device__ __forceinline__ void packed_body(const V* low, const uint2* weight, const float* as,
+                                            const H* ws, U* out, int m, int n, int runtime_k) {
+    static_assert(!Reuse || (W==2 && K>0 && K%128==0));
+    __shared__ float4 scratch[M*2*Width*(Parallel ? W : W-1)*32];
     const int k=K ? K : runtime_k;
     const int panels=m/(16*M), tiles=k/32;
     int t=blockIdx.x%panels*M, col=blockIdx.x/panels*Width;
     int lane=threadIdx.x%32, warp=threadIdx.x/32, r=lane/4, h=lane%4;
     float4 accum[M][2*Width]={};
+    // Two warps visit consecutive G32 groups. Each even base and base+1
+    // use the same G128 weight scale. Expose this to the unrolled loop
+    // without changing the activation scale or the order of any dot.
     #pragma unroll Unroll
-    for(int g=warp;g<tiles;g+=W){
+    for(int base=Reuse ? 0 : warp;base<tiles;base+=W){
+        const int g=Reuse ? base+warp : base;
         V a[M];
         float sa[M], sb[M];
         #pragma unroll
@@ -376,7 +381,7 @@ __global__ void packed_gemm(const V* low, const uint2* weight, const float* as,
             #pragma unroll
             for(int j=0;j<2;j++){
                 int ci=(col%16+u)*16+j*8+2*h;
-                auto s=*reinterpret_cast<const __nv_bfloat162*>(ws+(col/16*(k/128)+g/4)*256+ci);
+                auto s=*reinterpret_cast<const __nv_bfloat162*>(ws+(col/16*(k/128)+base/4)*256+ci);
                 float2 f=__bfloat1622float2(s);
                 #pragma unroll
                 for(int p=0;p<M;p++){
@@ -387,6 +392,30 @@ __global__ void packed_gemm(const V* low, const uint2* weight, const float* as,
                 }
             }
         }
+    }
+    if constexpr (Parallel) {
+        // Share the epilogue across all warps. Every reduction still adds
+        // K stripes in exactly the same FP32 order as the single-warp path.
+        constexpr int Fragments = M * 2 * Width;
+        static_assert(Fragments % W == 0);
+        #pragma unroll
+        for(int j=0;j<Fragments;j++)
+            scratch[(j*W+warp)*32+lane]=accum[j/(2*Width)][j%(2*Width)];
+        __syncthreads();
+        #pragma unroll
+        for(int j=warp;j<Fragments;j+=W){
+            float4 z=scratch[j*W*32+lane];
+            #pragma unroll
+            for(int w=1;w<W;w++){
+                float4 f=scratch[(j*W+w)*32+lane];
+                z.x+=f.x; z.y+=f.y; z.z+=f.z; z.w+=f.w;
+            }
+            int c=col*8+j%(2*Width)*4+h;
+            int row=(t+j/(2*Width))*16+r;
+            out[row*(n/2)+c]=pair(z.x,z.y);
+            out[(row+8)*(n/2)+c]=pair(z.z,z.w);
+        }
+        return;
     }
     #pragma unroll
     for(int p=0;p<M;p++)
@@ -412,11 +441,47 @@ __global__ void packed_gemm(const V* low, const uint2* weight, const float* as,
         }
     }
 }
+template<int W, int Width, int M, int K=0, int Unroll=2>
+__global__ void packed_gemm(const V* low, const uint2* weight, const float* as,
+                            const H* ws, U* out, int m, int n, int k) {
+    packed_body<W,Width,M,K,Unroll>(low,weight,as,ws,out,m,n,k);
+}
+
+template<int K, int W, int Width, int M, int R, bool Parallel, int Blocks>
+__global__ void __launch_bounds__(32*W, Blocks)
+tuned_gemm(const V* low, const uint2* weight, const float* as, const H* ws, U* out, int m, int n) {
+    packed_body<W,Width,M,K,R,Parallel,W==2>(low,weight,as,ws,out,m,n,K);
+}
+
 int launch_packed(cudaStream_t stream, const U* wl, const H* ws, V* lo, float* as, U* out,
                   int m, int k, int n, int w, int code) {
     int mult=code/10, width=code%10;
     if(!mult||m%(16*mult)||!width||n%(16*width))return -1;
     int grid=m/(16*mult)*n/(16*width);
+    // Each Gate/Up block processes two panels. Double the column
+    // tile at B128 while keeping two warps and the same K stripes.
+    if (m==64 && k==2048 && n==16384 && w==2 && code==12) {
+        tuned_gemm<2048,2,2,2,8,false,8><<<grid/2,64,0,stream>>>(
+            lo,reinterpret_cast<const uint2*>(wl),as,ws,out,m,n);
+        return cudaGetLastError();
+    }
+    if (m==128 && k==2048 && n==16384 && w==2 && code==22) {
+        tuned_gemm<2048,2,4,2,8,false,8><<<grid/2,64,0,stream>>>(
+            lo,reinterpret_cast<const uint2*>(wl),as,ws,out,m,n);
+        return cudaGetLastError();
+    }
+    if (m==128 && n==2048 && w==4 && code==24) {
+        if (k==8192) {
+            tuned_gemm<8192,4,4,2,2,true,1><<<grid,128,0,stream>>>(
+                lo,reinterpret_cast<const uint2*>(wl),as,ws,out,m,n);
+            return cudaGetLastError();
+        }
+        if (k==2048) {
+            tuned_gemm<2048,4,4,2,2,true,1><<<grid,128,0,stream>>>(
+                lo,reinterpret_cast<const uint2*>(wl),as,ws,out,m,n);
+            return cudaGetLastError();
+        }
+    }
     // Specialize K and pipeline several G32 groups on SM86. Keep the same
     // warp count, per-warp K stripe and final FP32 reduction order.
     #define PIPE(K,W,C,M,R) if(k==K && w==W && code==10*M+C) { \
