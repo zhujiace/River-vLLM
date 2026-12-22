@@ -893,6 +893,91 @@ __global__ void store(State* state, const V* x, const V* res) {
         s.res[id * 256 + k] = res[j * 256 + k];
     }
 }
+// A round scans full groups at the first cut, then consumes uniform
+// continuations. Requests arriving during a round wait behind its snapshot.
+// Carry fewer than B remaining rows to the next deeper queue. The final
+// queue has a multiple of B because we only admitted whole groups.
+__global__ void discrete_plan(State* state, cudaGraphConditionalHandle root,
+                              const cudaGraphConditionalHandle* repeat, int queues) {
+    receive(state, 0, root);
+    __syncthreads();
+    if (threadIdx.x >= 32) return;
+    State s = *state;
+    int *c = s.ctrl, b = c[B], lane = threadIdx.x, k = size(s, 0);
+    if (!lane) {
+        ++c[REPLAYS];
+        if (++c[TICK] == 1 && !c[MAX_LIVE]) s.time[c[P] * c[LIMIT]] = clockns();
+        if (c[TOTAL] == c[STOP] && k >= 2*b) c[STOP] += k / b * b;
+    }
+    __syncwarp();
+    if (c[TOTAL] == c[STOP]) {
+        // Small or empty FIFO. Advance the issue counter as well as TOTAL.
+        if (!lane) {
+            int n = min(b,k);
+            c[ISSUED] += n;
+            c[STOP] += n;
+            c[N] = c[NEW] = n;
+            cudaGraphSetConditional(root, queues + 1 + shape(n,b));
+        }
+        return;
+    }
+    if (c[ISSUED] < c[STOP]) {
+        if (!lane) {
+            c[N] = c[NEW] = b;
+            c[ISSUED] += b;
+            c[BURST_LEFT] = c[LIVE] ? 3 : 7;
+            cudaGraphSetConditional(*repeat, 1);
+            cudaGraphSetConditional(root, 0);
+        }
+        return;
+    }
+    int q = 1;
+    for (; q < queues; ++q) {
+        int left = size(s, q);
+        if (left >= b) break;
+        for (int j = lane; j < left; j += 32)
+            append(s, q + 1, j, s.queue[index(s, q, s.head[q]+j)]);
+        __syncwarp();
+        if (!lane) {
+            s.tail[q+1] += left;
+            s.head[q] += left;
+        }
+        __syncwarp();
+    }
+    if (!lane) {
+        c[N] = c[NEW] = b;
+        cudaGraphSetConditional(root, q);
+    }
+}
+
+__global__ void discrete_split(State* state, const H* scores, const float* middle) {
+    State s = *state;
+    int *c = s.ctrl, n = c[B], lane = threadIdx.x, passed = 0, medium = 0;
+    for (int j = lane; j < (n+31)/32*32; j += 32) {
+        float score = j < n ? __bfloat162float(scores[j]) : 0.f;
+        bool hit = j < n && score > s.threshold[0];
+        bool mid = middle && j < n && !hit && score > *middle;
+        unsigned bits = __ballot_sync(0xffffffff, hit);
+        unsigned mids = __ballot_sync(0xffffffff, mid);
+        if (j < n) {
+            unsigned before = (1u << lane) - 1;
+            int first = passed + __popc(bits & before);
+            int second = medium + __popc(mids & before);
+            int queue = hit ? 1 : (mid || !middle ? 2 : 3);
+            append(s, queue, hit ? first : (mid ? second : j-first-second), s.chosen[j]);
+        }
+        passed += __popc(bits);
+        medium += __popc(mids);
+    }
+    __syncwarp();
+    if (!lane) {
+        s.head[0] += n;
+        s.tail[1] += passed;
+        s.tail[2] += middle ? medium : n - passed;
+        if (middle) s.tail[3] += n - passed - medium;
+    }
+}
+
 __global__ void output(State* state, const L* ids, const L* depth, int control) {
     State s = *state;
     int *c = s.ctrl, n = c[N], lane = threadIdx.x;
@@ -925,7 +1010,7 @@ __global__ void output(State* state, const L* ids, const L* depth, int control) 
     }
     __syncwarp();
     if (!lane) {
-        s.head[control ? 0 : 16] += c[NEW];
+        s.head[control ? control - 1 : 16] += c[NEW];
         s.tail[0] += more;
         if (c[LIVE]) {
             s.launch[0] = n;
@@ -944,6 +1029,12 @@ __global__ void finish_high(State* s, int i) {
 extern "C" int run(cudaStream_t stream, State* s, int op, int idx, int n, uint64_t handle, const void* x,
                    const void* y) {
     switch (op) {
+        case 12:
+            discrete_split<<<1, 32, 0, stream>>>(s, static_cast<const H*>(x), static_cast<const float*>(y));
+            break;
+        case 11:
+            discrete_plan<<<1, 256, 0, stream>>>(s, handle, static_cast<const cudaGraphConditionalHandle*>(x), idx);
+            break;
         case 10:
             repeat_input<<<1, 1, 0, stream>>>(s, handle);
             break;

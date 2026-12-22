@@ -19,7 +19,10 @@ from .conditional_decode import normalize_for_cosine
 from .greedy import greedy_ids
 from .ifelse_bridge import conditional_capture
 from .latched import cosine_scores
-from .online import LiveDecode, shared_prefix_tokens, validate_pages
+from .online import (
+    THREE_DEPTHS, LiveDecode, discrete_depths, drain_depth, shared_prefix_tokens,
+    three_thresholds, validate_pages,
+)
 from .online_gates import gate_store, update_latched
 from .paged_gqa import decode_attention
 from .queue_decode import QueueDecode
@@ -102,6 +105,7 @@ class DecodePool:
         self.arrival, self.admitted = [new(p, dtype=torch.long) for _ in range(2)]
         self.budget, self.trace = new(p), new(p, steps)
         self.threshold = new(1, dtype=torch.float32)
+        self.middle_threshold = new(1, dtype=torch.float32)
         self.scores = new(512, dtype=torch.bfloat16)
         self.state_names += ["arrival", "admitted", "budget", "trace", "threshold"]
         self.ptrs = torch.tensor(
@@ -269,15 +273,77 @@ class DecodePool:
                 if res.data_ptr() != r.data_ptr():
                     r.copy_(res)
 
-    def capture(self, mode, b, tau):
+    def discrete(self, graph, shapes, exits, key):
+        """Score once and dispatch packed groups to contiguous continuations."""
+        three = key[0] == "three"
+        depths = exits if three else exits[:2]
+        early = depths[0]
+        b = shapes[0]
+        root = graph.new_handle()
+        repeat = graph.new_handle()
+        self.handles[key] = torch.empty(1, dtype=torch.int64, device="cuda")
+        self.invoke(11, len(depths), handle=root, x=self.handles[key])
+
+        def prefix():
+            self.invoke(1, 0, b)
+            pos = self.pos[:b]
+            with self.context(b):
+                h, r = self.body.embed_input_ids(self.input[:b]), None
+                for i in range(early - 1):
+                    h, r = self.body.layers[i](pos, h, r)
+                previous = normalize_for_cosine(h + r, self.dec.epsilon)
+                h, r = self.body.layers[early - 1](pos, h, r)
+                _, scores = cosine_scores(h, r, previous)
+                self.invoke(2, 0, b, x=h, y=r)
+                self.invoke(12, 0, x=scores, y=self.middle_threshold if three else None)
+            self.invoke(10, 0, handle=repeat)
+
+        def finish(queue, n, depth):
+            self.invoke(1, queue, n)
+            pos = self.pos[:n]
+            with self.context(n):
+                if queue:
+                    h, r = self.x[:n], self.r[:n]
+                else:
+                    h, r = self.body.embed_input_ids(self.input[:n]), None
+                for i in range(early if queue else 0, depth):
+                    h, r = self.body.layers[i](pos, h, r)
+                for i in range(depth, 16):
+                    h, r = self.a4[i](pos, h, r, tail=True, out=self.x[:n])
+                self.ref.fill_(depth)
+                self.sample(h, r, queue + 1)
+
+        def direct(n):
+            if n:
+                depth = (early if n <= 32 else depths[-1]) if three else drain_depth(exits, n)
+                finish(0, n, depth)
+
+        graph.capture_switch(
+            root, lambda: graph.capture_while(repeat, prefix),
+            *[lambda q=q, d=d: finish(q, b, d) for q, d in enumerate(depths, 1)],
+            *[lambda n=n: direct(n) for n in shapes],
+        )
+
+        return [repeat]
+
+    def capture(self, mode, b, tau, exits=None):
         if getattr(self, "_live_owner", None) is not None:
             raise RuntimeError("Cannot recapture or change the threshold of a live queue")
+        if mode == "three":
+            gates = three_thresholds(tau, exits)
+            tau, middle = torch.tensor(gates, dtype=torch.bfloat16).tolist()
+            if tau == middle:
+                raise ValueError("The two thresholds coincide after BF16 rounding")
+            self.middle_threshold.fill_(middle)
         self.threshold.fill_(torch.tensor(tau, dtype=torch.bfloat16).item())
         loop = mode == "burst"
         retain = mode == "retained" or loop
         separate = mode == "aligned" or retain
         queued = mode == "pool" or separate
-        key = (mode, b)
+        packed = mode in ("discrete", "three")
+        key = (mode, b, discrete_depths(exits)) if mode == "discrete" else (mode, b)
+        if mode == "three":
+            key = (mode, b, THREE_DEPTHS)
         if key in self.graphs:
             return self.graphs[key]
         g = torch.cuda.CUDAGraph()
@@ -310,7 +376,9 @@ class DecodePool:
             try:
                 with conditional_capture(self.pool) as graph:
                     graph.reuse_sibling_streams()
-                    if not separate:
+                    if packed:
+                        arms = self.discrete(graph, shapes, key[2], key)
+                    elif not separate:
                         trunk = graph.new_handle() if queued else 0
                         self.invoke(5, int(queued), handle=trunk)
                     if queued:
@@ -395,7 +463,7 @@ class DecodePool:
                             grouped,
                             *([repeat_trunk if loop else full_trunk, partial_trunk] if separate else []),
                         )
-                    else:
+                    elif not packed:
                         gate = graph.new_handle()
                         self.invoke(0, -2, handle=gate)
                         graph.capture_switch(
@@ -403,7 +471,7 @@ class DecodePool:
                         )
             finally:
                 g.capture_end()
-        if queued:
+        if queued or packed:
             self.handles[key].copy_(torch.tensor(arms, dtype=torch.uint64).view(torch.int64))
         self.graphs[key] = g
         return g

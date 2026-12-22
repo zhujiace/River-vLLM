@@ -27,6 +27,35 @@ def decode_graph(mode, policy):
     return mode
 
 
+def discrete_depths(exits):
+    """Two switch points and the direct path for at most 32 rows."""
+    if exits is None:
+        return (8, 12, 12)
+    if (type(exits) is not tuple or len(exits) != 3 or any(type(x) is not int for x in exits)
+            or not 2 <= exits[0] < exits[1] <= 16 or not 1 <= exits[2] <= 16):
+        raise ValueError("Expected (early, late, drain) with 2 <= early < late <= 16 and 1 <= drain <= 16")
+    return exits
+
+
+def drain_depth(exits, rows):
+    """Restrict the independent bandwidth-bound policy to tiny groups."""
+    return exits[2] if rows <= 32 else exits[1]
+
+
+THREE_DEPTHS = (4, 8, 12)
+
+
+def three_thresholds(threshold, exits):
+    """Both thresholds operate on the same layer-4 score, highest first."""
+    if exits is not None and (exits != THREE_DEPTHS or any(type(x) is not int for x in exits)):
+        raise ValueError("three mode uses exits=(4, 8, 12)")
+    if (type(threshold) is not tuple or len(threshold) != 2
+            or any(type(x) not in (int, float) for x in threshold)
+            or not 0 <= threshold[1] < threshold[0] <= 1):
+        raise ValueError("Expected threshold=(tau4, tau8) with 0 <= tau8 < tau4 <= 1")
+    return threshold
+
+
 class LiveDecode:
     def __init__(
         self,
@@ -43,13 +72,16 @@ class LiveDecode:
         budget_wait=0,
         align_refills=False,
         round_slack=0,
+        exits=None,
     ):
         capacity = pool.pmax if capacity is None else capacity
         if any(type(v) is not int for v in (batch, capacity, policy, wait)):
             raise ValueError("batch, capacity, policy and wait must be integers")
-        if mode not in ("full", "common", "pool") or batch not in (16, 32, 64, 128, 256, 512):
+        if mode not in ("full", "common", "pool", "discrete", "three") or batch not in (16, 32, 64, 128, 256, 512):
             raise ValueError("unknown graph shape or mode")
-        if not 0 <= threshold <= 1 or not batch <= capacity <= pool.pmax:
+        if mode == "three":
+            three_thresholds(threshold, exits)
+        if (mode != "three" and not 0 <= threshold <= 1) or not batch <= capacity <= pool.pmax:
             raise ValueError("invalid threshold or capacity")
         if pool.pmax % batch or policy not in range(4, 29) or not 1 <= wait <= 1000:
             raise ValueError("unsupported bank size or scheduling parameters")
@@ -65,6 +97,14 @@ class LiveDecode:
             raise ValueError("round_slack requires pool policy 26, 27 or 28")
         if getattr(pool, "_live_owner", None) is not None:
             raise RuntimeError("the worker already has a live session")
+        if mode in ("discrete", "three"):
+            if budget_wait:
+                raise ValueError("discrete routing uses FIFO admissions")
+            self.exits = THREE_DEPTHS if mode == "three" else discrete_depths(exits)
+        elif exits is not None:
+            raise ValueError("exits requires discrete mode")
+        else:
+            self.exits = None
         self.pool = pool
         self.batch = batch
         self.owners = {}
@@ -86,7 +126,10 @@ class LiveDecode:
                     frame = torch.empty(1 + 5 * batch, dtype=pool.launch.dtype, pin_memory=True)
                     self._free.append((frame, torch.cuda.Event()))
         graph_mode = decode_graph(mode, policy)
-        self.graph = pool.capture(graph_mode, batch, threshold)
+        if self.exits:
+            self.graph = pool.capture(graph_mode, batch, threshold, self.exits)
+        else:
+            self.graph = pool.capture(graph_mode, batch, threshold)
         pool.reset(pool.pmax, batch, batch, batch, wait, policy if mode == "pool" else 0, batch)
         pool.tail.zero_()
         if budget_wait:
@@ -203,6 +246,8 @@ class LiveDecode:
             slot, step, token, depth, reason = event[1 + 5 * j : 6 + 5 * j]
             name, expected, limit = self.owners[slot]
             stop = 2 if self.stop_eos and token in (128001, 128008, 128009) else int(step + 1 == limit)
+            if self.exits and depth not in self.exits:
+                raise RuntimeError("unexpected discrete depth")
             if step != expected or not 1 <= depth <= 16 or reason != stop or not 0 <= token < 128256:
                 raise RuntimeError("out of order output or invalid terminal event")
             out.append(Output(name, step, token, depth, (None, "length", "eos")[reason]))

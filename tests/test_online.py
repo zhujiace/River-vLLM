@@ -233,5 +233,82 @@ class SessionTest(unittest.TestCase):
         q.close(discard=True)
 
 
+class DiscreteTest(unittest.TestCase):
+    def test_three_depth_graph_and_terminal_events(self):
+        s, calls = bank(), []
+        s.capture = lambda *args: calls.append(args) or SimpleNamespace(replay=lambda: None)
+        with LiveDecode(s, mode="three", batch=64, threshold=(.76, .71)) as q:
+            self.assertEqual(calls, [("three", 64, (.76, .71), (4, 8, 12))])
+            q.submit([("a", 2, 3)])
+            for step, depth in enumerate((4, 8, 12)):
+                s.launch[:6] = [1, 2, step, 23, depth, int(step == 2)]
+                self.assertEqual(q.step()[0].depth, depth)
+            q.submit([("b", 2, 2)])
+            s.launch[:6] = [1, 2, 0, 128009, 4, 2]
+            self.assertEqual(q.step()[0].finish, "eos")
+
+    def test_three_depth_mode_rejects_unconfigured_depth_and_bad_thresholds(self):
+        for tau in (None, .7, (.72,), (.72, .72), (.7, .8), (2, .7), (1., -1.),
+                    (.8, float("nan")), (True, .7), (.8, .7, .5)):
+            with self.subTest(tau=tau), self.assertRaises(ValueError):
+                LiveDecode(bank(), mode="three", batch=64, threshold=tau)
+        for extra in (dict(exits=(4, 8, 2)), dict(budget_wait=3), dict(align_refills=True)):
+            with self.assertRaises(ValueError):
+                LiveDecode(bank(), mode="three", threshold=(.75, .72), **extra)
+        for depth in (2, 6, 16):
+            s = bank()
+            with self.assertRaises(RuntimeError):
+                with LiveDecode(s, mode="three", threshold=(.75, .72), exits=(4, 8, 12)) as q:
+                    q.submit([("a", 0, 1)])
+                    s.launch[:6] = [1, 0, 0, 23, depth, 1]
+                    q.step()
+
+    def test_graph_records_depths_and_ignores_legacy_policy(self):
+        s, calls = bank(), []
+        s.capture = lambda *args: calls.append(args)
+        s.reset = lambda *args: calls.append(args)
+        for exits in (None, (8, 12, 2), (9, 12, 2), (8, 16, 16)):
+            with LiveDecode(s, batch=64, threshold=.75, mode="discrete", exits=exits, policy=28):
+                self.assertEqual(calls[-2], ("discrete", 64, .75, exits or (8, 12, 12)))
+                self.assertEqual(calls[-1][5], 0)
+
+    def test_discrete_accepts_ordered_depths_and_reuses_slots(self):
+        s = bank()
+        with LiveDecode(s, mode="discrete", batch=64, exits=(8, 12, 16)) as session:
+            session.submit([("x", 2, 2)])
+            s.launch[:6] = [1, 2, 0, 23, 8, 0]
+            self.assertEqual(session.step()[0].depth, 8)
+            s.launch[:6] = [1, 2, 1, 128009, 12, 2]
+            self.assertEqual(session.step()[0].finish, "eos")
+            session.submit([("y", 2, 1)])
+            s.launch[:6] = [1, 2, 0, 23, 16, 1]
+            self.assertEqual(session.step()[0].finish, "length")
+
+    def test_discrete_rejects_unconfigured_depth(self):
+        s = bank()
+        with self.assertRaises(RuntimeError):
+            with LiveDecode(s, mode="discrete", batch=64, exits=(7, 11, 11)) as session:
+                session.submit([("x", 1, 1)])
+                s.launch[:6] = [1, 1, 0, 23, 8, 1]
+                session.step()
+
+    def test_small_tail_does_not_lower_precision_of_wide_groups(self):
+        from river_vllm.online import drain_depth
+
+        for rows, depth in [(16, 4), (32, 4), (48, 12), (64, 12), (128, 12)]:
+            self.assertEqual(drain_depth((8, 12, 4), rows), depth)
+
+    def test_invalid_exit_graph(self):
+        for depths in [(8,), (12, 8, 16), (8, 8, 12), (0, 12, 16), (8, 17, 17), (8, 12, 0),
+                       (8, 12, 17), (8.0, 12, 16), (8, True, 12)]:
+            with self.subTest(depths=depths), self.assertRaises(ValueError):
+                LiveDecode(bank(), mode="discrete", exits=depths, batch=64)
+        for options in [dict(mode="common", exits=(6, 12, 12)),
+                        dict(mode="discrete", policy=28, align_refills=True),
+                        dict(mode="discrete", budget_wait=5)]:
+            with self.assertRaises(ValueError):
+                LiveDecode(bank(), batch=64, **options)
+
+
 if __name__ == "__main__":
     unittest.main()
